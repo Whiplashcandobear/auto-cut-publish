@@ -518,7 +518,7 @@ class DualStackServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "MomipInbox/2.0"
+    server_version = "KouboInbox/2.0"
 
     def log_message(self, fmt, *args):
         pass
