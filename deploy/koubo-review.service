@@ -1,5 +1,5 @@
 [Unit]
-Description=MomIP Review Service (127.0.0.1:8793)
+Description=Koubo Review Service (127.0.0.1:8793)
 After=network-online.target
 Wants=network-online.target
 
