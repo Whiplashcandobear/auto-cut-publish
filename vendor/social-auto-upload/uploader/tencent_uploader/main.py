@@ -790,7 +790,7 @@ class TencentBaseUploader(BaseVideoUploader):
     async def apply_original_statement(self, page: Page) -> None:
         # 视频号「视频标注」下拉。本项目成片经 AI 处理（TTS 配音、AI 字幕、AI 前贴片），
         # 上游默认按此假设勾「含AI生成内容」。
-        # [本地 fork 补丁] 我们的场景是「妈妈真人出镜口播 + AI 剪辑」，成片不是 AI 生成，
+        # [本地 fork 补丁] 本管线场景是「真人出镜口播 + AI 剪辑」，成片不是 AI 生成，
         # 勾「含AI生成内容」属于虚假声明 → 改为「跳过标注」，由人工在需要时自行选择。
         #   如需恢复上游行为，把下面改成 `label_text = "含AI生成内容"`。
         label_text = getattr(self, "content_label", None)
