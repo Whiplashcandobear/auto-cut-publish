@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "license": {
+    "name": "Mixkit Stock Music Free License",
+    "url": "https://mixkit.co/license/#musicFree",
+    "summary": "商用/非商用均可，无需署名；不可把音轨本身单独再分发、转售或放进同类素材库。",
+    "note": "口播成片里当 BGM 属于允许范围。manifest 保留每条 source 原链接，便于溯源。"
+  },
+  "targetLufs": -18.0,
+  "targetVolume": 0.158,
+  "tracks": [
+    {
+      "id": "warm-piano",
+      "name": "温柔钢琴",
+      "mood": "抒情钢琴",
+      "en": "Piano Reflections",
+      "artist": "Ahjay Stelino",
+      "source": "https://assets.mixkit.co/music/22/22.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "Corporate Music"
+    },
+    {
+      "id": "skyline",
+      "name": "天光",
+      "mood": "钢琴 / 开阔",
+      "en": "Skyline",
+      "artist": "Eugenio Mininni",
+      "source": "https://assets.mixkit.co/music/601/601.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "Classical"
+    },
+    {
+      "id": "night-sky",
+      "name": "夜空",
+      "mood": "钢琴 / 思念",
+      "en": "Staring at the Night Sky",
+      "artist": "Alejandro Magaña (A. M.)",
+      "source": "https://assets.mixkit.co/music/168/168.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "Film Score"
+    },
+    {
+      "id": "tender",
+      "name": "温柔时刻",
+      "mood": "钢琴 / 温暖",
+      "en": "Wedding 01",
+      "artist": "Francisco Alvear",
+      "source": "https://assets.mixkit.co/music/657/657.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "Film Score"
+    },
+    {
+      "id": "romance",
+      "name": "柔情",
+      "mood": "钢琴 / 浪漫",
+      "en": "Romantic",
+      "artist": "Francisco Alvear",
+      "source": "https://assets.mixkit.co/music/659/659.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "Film Score"
+    },
+    {
+      "id": "old-letter",
+      "name": "旧信",
+      "mood": "吉他 / 回忆",
+      "en": "Old Letter",
+      "artist": "Michael Ramir C.",
+      "source": "https://assets.mixkit.co/music/854/854.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "Pop"
+    },
+    {
+      "id": "harp-relax",
+      "name": "月色竖琴",
+      "mood": "竖琴 / 温柔",
+      "en": "Harp Relax",
+      "artist": "Francisco Alvear",
+      "source": "https://assets.mixkit.co/music/669/669.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "New Age"
+    },
+    {
+      "id": "classic-strings",
+      "name": "弦上光",
+      "mood": "弦乐 / 抒情",
+      "en": "Classical 4",
+      "artist": "Jonny S.",
+      "source": "https://assets.mixkit.co/music/711/711.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "Film Score"
+    },
+    {
+      "id": "chillax",
+      "name": "慢下来",
+      "mood": "轻电子 / 治愈",
+      "en": "Chillax",
+      "artist": "Francisco Alvear",
+      "source": "https://assets.mixkit.co/music/655/655.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "New Age"
+    },
+    {
+      "id": "forest-mist",
+      "name": "雾林",
+      "mood": "氛围 / 静心",
+      "en": "Forest Mist Whispers",
+      "artist": "Alejandro Magaña (A. M.)",
+      "source": "https://assets.mixkit.co/music/148/148.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "Ambient"
+    },
+    {
+      "id": "miss-you",
+      "name": "想你",
+      "mood": "影视 / 深情",
+      "en": "Miss You",
+      "artist": "Eugenio Mininni",
+      "source": "https://assets.mixkit.co/music/592/592.mp3",
+      "page": "https://mixkit.co/free-stock-music/",
+      "genre": "Film Score"
+    },
+    {
+      "id": "night-feng",
+      "name": "晚风（原）",
+      "mood": "原 BGM / 保留",
+      "en": "feng_cure",
+      "artist": "（沿用原文件）",
+      "local": "bgm_feng_cure_trimmed.mp3",
+      "source": "本地既有文件 bgm/bgm_feng_cure_trimmed.mp3",
+      "page": ""
+    },
+    {
+      "id": "gentle-heal",
+      "name": "温柔治愈",
+      "mood": "治愈钢琴",
+      "en": "",
+      "artist": "剪映草稿提取（本地）",
+      "local": "local_src/gentle-heal.mp3",
+      "source": "剪映草稿「11月9日」music_id=7630078584732108840（缓存放 bgm/local_src/）",
+      "page": ""
+    },
+    {
+      "id": "voice-bgm",
+      "name": "口播底乐",
+      "mood": "轻背景",
+      "en": "",
+      "artist": "剪映草稿提取（本地）",
+      "local": "local_src/voice-bgm.mp3",
+      "source": "剪映草稿「11月9日」music_id=7631407202548697123（缓存放 bgm/local_src/）",
+      "page": ""
+    },
+    {
+      "id": "soft-glimmer",
+      "name": "微光",
+      "mood": "抒情钢琴",
+      "en": "",
+      "artist": "剪映草稿提取（本地）",
+      "local": "local_src/soft-glimmer.mp3",
+      "source": "剪映草稿「11月9日」music_id=7491903306660530195（缓存放 bgm/local_src/）",
+      "page": ""
+    },
+    {
+      "id": "ishtar",
+      "name": "叙事钢琴",
+      "mood": "叙事钢琴",
+      "en": "",
+      "artist": "剪映草稿提取（本地）",
+      "local": "local_src/ishtar.mp3",
+      "source": "剪映草稿「11月9日」music_id=7376286564488022054（缓存放 bgm/local_src/）",
+      "page": ""
+    },
+    {
+      "id": "moonlight",
+      "name": "月下静水",
+      "mood": "静心氛围",
+      "en": "",
+      "artist": "剪映草稿提取（本地）",
+      "local": "local_src/moonlight.mp3",
+      "source": "剪映草稿「11月9日」music_id=7590295203321088041（缓存放 bgm/local_src/）",
+      "page": ""
+    },
+    {
+      "id": "soothing-nature",
+      "name": "自然舒缓",
+      "mood": "舒缓氛围",
+      "en": "",
+      "artist": "剪映草稿提取（本地）",
+      "local": "local_src/soothing-nature.mp3",
+      "source": "剪映草稿「11月9日」music_id=7492259329094813705（缓存放 bgm/local_src/）",
+      "page": ""
+    }
+  ]
+}

@@ -1,0 +1,3882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex,nofollow">
+<title>审核 · 个人IP</title>
+<style>
+  :root{
+    --bg:#f7f5f2; --card:#fff; --ink:#1f1d1a; --ink2:#6b6660; --line:#e6e1da;
+    --red:#d93a3f; --red-bg:#fdeceb; --green:#2f8f4e; --green-bg:#e8f5ec;
+    --amber:#b7791f; --amber-bg:#fdf3e0; --accent:#1f6feb;
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:17px;line-height:1.55;overscroll-behavior-y:contain}
+  body{padding-bottom:calc(96px + var(--safe-b))}
+  button{font-family:inherit;font-size:16px;border:0;background:none;color:inherit;cursor:pointer}
+  .tap{min-height:44px;min-width:44px}
+
+  /* 顶部 */
+  #hd{position:relative;z-index:20;background:#fffefb;border-bottom:1px solid var(--line);
+    padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;display:flex;gap:8px;align-items:flex-start}
+  .hd-t{flex:1;min-width:0}
+  .hd-t .t1{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hd-t .t2{font-size:13px;color:var(--ink2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{display:inline-block;font-size:12px;padding:1px 6px;border-radius:4px;background:var(--amber-bg);color:var(--amber);margin-right:4px}
+  .hd-r{display:flex;gap:6px;flex:0 0 auto}
+  .hd-r button{font-size:13px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:#fff;white-space:nowrap}
+  .hd-r button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+
+  /* 状态条 */
+  #statusbar{padding:6px 12px;font-size:13px;color:var(--ink2);display:flex;gap:8px;align-items:center;
+    background:#fffefb;border-bottom:1px solid var(--line)}
+  #statusbar.err{color:var(--red)}
+  #statusbar button{font-size:13px;color:var(--accent);text-decoration:underline}
+
+  /* 播放器 */
+  /* 播放器 + 波形整块吸顶：字幕滚到很下面时，波形和播放控制仍然在眼前 */
+  #dock{position:sticky;top:0;z-index:32;background:var(--bg);
+    padding:6px 0 6px;box-shadow:0 10px 14px -12px rgba(0,0,0,.45)}
+  #script .sent,#pauses,#pad{scroll-margin-top:272px}   /* scrollIntoView 时别被吸顶挡住 */
+  /* 底部操作条：左下角=改好了出片，右下角=播放/暂停（高频操作拇指区），中间=撤销 */
+  #actFixed{flex:1 1 100%;display:flex;gap:6px;align-items:center}
+  /* 成片复检横幅（2026-11-02） */
+  #finalbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 12px;
+    background:#eef4ff;border-bottom:1px solid #d6e2fb;font-size:13px;color:#1f3d7a}
+  #finalbar .fb-tag{background:#1f6feb;color:#fff;border-radius:5px;padding:1px 7px;
+    font-size:12px;font-weight:600}
+  #finalbar .fb-meta{color:#41608f}
+  #finalbar .fb-warn{background:#fdf3e0;color:#8a5a12;border-radius:5px;padding:1px 7px;
+    font-size:12px;font-weight:600}
+  #finalbar.dirty{background:#fdf3e0;border-bottom-color:#f0dcb8;color:#7a4f10}
+
+  /* 封面全屏（2026-11-09）：点左上角缩略图打开，大图 + 改文案。
+     预览本来就是头部那张小图，这里只是把它放大到能看清字、顺手能改。 */
+  #cview{align-items:stretch;justify-content:flex-start;overflow:auto;padding:14px 14px calc(14px + var(--safe-b))}
+  .cv-wrap{width:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:10px;
+    min-width:0}
+  /* 窄屏防御：图片和文字块都不许把卡片顶宽（flex 子项的 min-width:auto 会按图片原始宽度撑） */
+  .cv-wrap > *{min-width:0}
+  #cvImg{width:100%;max-height:46vh;object-fit:contain;border-radius:10px;background:#000}
+  .cv-ed{background:#fffefb;border-radius:12px;padding:10px 12px}
+  .cv-r1{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);flex-wrap:wrap}
+  /* 候选标题：点一下就用它（顺手存），也可以不理它自己写 */
+  .cv-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .cv-chips:empty{display:none}
+  /* 2026-11-09：飞书「候选标题」可能是长发布标题，允许换行，别把窄屏撑爆 */
+  .cv-chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:8px 13px;
+    font-size:14px;line-height:1.35;color:var(--ink);
+    max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
+  .cv-chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .cv-r1 .cb-cnt{margin-left:auto;font-size:12px;color:var(--ink2)}
+  .cv-r1 .cb-cnt.warn{color:var(--amber);font-weight:600}
+  .cv-x{border:0;background:transparent;font-size:17px;line-height:1;color:var(--ink2);padding:2px 6px}
+  #covTitle{width:100%;margin-top:8px;font-family:inherit;font-size:16px;line-height:1.45;
+    border:1px solid var(--line);border-radius:9px;padding:9px;resize:vertical;background:#fff}
+  .cv-r2{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+  .cb-hint{flex:1;font-size:12px;color:#8f8880;line-height:1.45}
+  .cb-save{background:var(--accent);color:#fff;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:600}
+  #btnPublish{display:none;background:var(--green);border-color:var(--green);color:#fff;
+    font-weight:600}
+  #btnPublish.show{display:inline-block}
+  #actions #actFixed button{flex:0 0 auto;min-width:0;min-height:0;font-size:13px;
+    padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:#fff;
+    white-space:nowrap;line-height:1.2;overflow:visible}
+  #actions #actFixed button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+  #actions #actFixed #btnUndo{background:#fbfaf8}
+  #actions #actFixed #btnDone{margin-right:auto}
+  #actions #actFixed #btnPlay{width:48px;height:48px;border-radius:50%;
+    background:var(--accent);color:#fff;border:1px solid var(--accent);font-size:20px;
+    padding:0;font-weight:600;display:grid;place-items:center}
+  #actions #actFixed #btnPlay.locked{background:#8a8f98;border-color:#8a8f98}
+  #btnPlay.locked{background:#8a8f98}
+  /* 2026-11-07 踩过的坑，换名字继续有效：#actions #actFixed button 的 (2,0,1) 会把
+     背景刷成 #fff，仅靠单 id 选择器设绿底会被压掉、字还是白的 → 白底白字。
+     所以这里同样用 (3,0,0) 把绿底显式压回去，不要精简。 */
+  #actions #actFixed #btnPublish.show{display:inline-block;background:var(--green);
+    border-color:var(--green);color:#fff;font-weight:600}
+  #actions #actFixed #btnPublish:disabled{opacity:.6}
+  #player{background:var(--card);margin:2px 12px 0;border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
+  .prow{display:flex;align-items:center;gap:10px}
+  #btnPlay{border:0}
+  .rail-wrap{flex:1;min-width:0}
+  #rail{position:relative;height:34px;border-radius:8px;background:#eeebe5;overflow:hidden}
+  #railPlayed{position:absolute;left:0;top:0;bottom:0;background:#d7e3fb;width:0}
+  #railCuts{position:absolute;inset:0;pointer-events:none}
+  #railKnob{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--accent);left:0}
+  .times{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:4px;font-variant-numeric:tabular-nums}
+  .ctrls{display:flex;gap:6px;margin-top:6px}
+  .ctrls button{flex:1;border:1px solid var(--line);border-radius:8px;background:#fbfaf8;font-size:15px;padding:8px 0}
+  /* 播放跟随剪辑：默认开，听到的就是成片效果 */
+  #btnSkip{font-size:13px!important}
+  #btnSkip.on{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff}
+  #btnMix{font-size:13px!important}
+  #btnMix.on{background:#2e7d32!important;border-color:#2e7d32!important;color:#fff}
+  #skipTip{opacity:0;transition:opacity .25s;color:var(--accent);font-size:12px}
+  #skipTip.show{opacity:1}
+
+  /* 波形 */
+  #waveWrap{background:var(--card);margin:8px 12px 0;border-radius:12px;padding:8px 6px 4px;border:1px solid var(--line);position:relative}
+  #wave{display:block;width:100%;height:84px;touch-action:none}   /* 允许长按拖拽/双指缩放 */
+  .w.swipe{background:var(--red-bg);box-shadow:inset 0 -2px 0 var(--red);border-radius:3px}
+  .wbtn{flex:0 0 auto;font-size:12px;border:1px solid var(--line);border-radius:8px;background:#fbfaf8;
+    padding:5px 9px;min-height:34px;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
+  .wbtn:disabled{opacity:.45}
+  #waveWrap .hint{font-size:11px;line-height:1.25;color:var(--ink2);text-align:left;padding:2px 0 3px}
+  #waveWrap .hintrow{display:flex;align-items:center;gap:8px;padding:2px 4px 4px}
+  #waveWrap .hintrow .hint{flex:1;min-width:0;text-align:left;padding:0;line-height:1.3}
+  #btnPauses{flex:0 0 auto;font-size:12px;border:1px solid var(--line);border-radius:8px;background:#fbfaf8;
+    padding:5px 9px;min-height:34px;white-space:nowrap;color:var(--ink)}
+  #btnPauses.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  /* 成片字幕分行预览（2026-11-11）：一行＝成片里的一屏字幕，用户可在手机上审断句 */
+  #sublinePanel{margin:8px 12px 0}
+  .sl-box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px 10px}
+  .sl-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;line-height:1.4}
+  .sl-h b{font-weight:500}
+  .sl-cnt{flex:1;font-size:12px;color:var(--ink2)}
+  .sl-x{border:1px solid var(--line);border-radius:8px;background:#fbfaf8;font-size:12px;padding:5px 9px;color:var(--ink2)}
+  .sl-tip{font-size:12px;line-height:1.5;color:var(--ink2);margin:6px 0 8px}
+  .sl-list{max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line);padding-top:4px}
+  .sl-list.fold{display:none}
+  .sl-row{display:flex;align-items:flex-start;gap:7px;padding:6px 3px;border-bottom:1px solid #f2eee8;border-radius:8px}
+  .sl-row:last-child{border-bottom:0}
+  .sl-row.on{background:#fff6e3}
+  .sl-row.empty{opacity:.5}
+  .sl-no{flex:0 0 20px;font-size:11px;color:#a8a29a;font-variant-numeric:tabular-nums;padding-top:4px;text-align:right}
+  .sl-text{flex:1;min-width:0;font-size:18px;line-height:1.55;letter-spacing:.4px;word-break:break-all}
+  .sl-ch{display:inline-block;padding:1px 0;border-radius:3px}
+  .sl-ch:active{background:#f0e5cc}
+  .sl-ch.del{color:#a8a29a;text-decoration:line-through;text-decoration-color:#d93a3f}
+  .sl-ops{flex:0 0 auto;display:flex;flex-direction:column;gap:4px}
+  .sl-op{border:1px solid var(--line);border-radius:7px;background:#fbfaf8;font-size:11px;padding:3px 6px;color:var(--ink2);white-space:nowrap}
+  .sl-foot{font-size:12px;color:var(--ink2);line-height:1.5;margin-top:8px}
+  .sl-warn{color:#b45309}
+
+  /* 逐字稿 */
+  #script{margin:8px 12px 0;background:var(--card);border-radius:12px;border:1px solid var(--line);padding:4px 0 8px}
+  .sent{padding:8px 12px;border-bottom:1px dashed #f0ece6}
+  .sent:last-child{border-bottom:0}
+  .sent .sn{font-size:12px;color:#b3ada5;margin-right:6px;font-variant-numeric:tabular-nums}
+  .w{display:inline-block;padding:4px 3px;margin:1px 0;border-radius:5px;font-size:19px;line-height:1.5;
+    user-select:none;-webkit-user-select:none}
+  /* 改过的字 = 琥珀色 + 虚线下划线（同 AI剪口播 的 corrected） */
+  .w.fixed{background:transparent;color:var(--amber);
+    text-decoration:underline dotted var(--amber);text-underline-offset:3px}
+  /* 剪掉 = 文字褪色 + 红色删除线。不挂「删」字标、不加红底块：
+     一条片子 AI 初剪就删 90 多处，挂字标满屏都是「删」，反而看不清正文 */
+  .w.del{color:#8b857d;text-decoration:line-through;
+    text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:2px}
+  .w.keep{background:var(--green-bg);color:var(--green)}
+  /* 停顿 = 胶囊，里面写这处空白有多长（参考 AI剪口播 的 .gap chip）。
+     整片 233s 只有约 350px 波形，静音带 1~5px 手指点不中，所以在逐字稿里给一个
+     看得见边界的点击目标；26px 高 + min-width 38px，比一个「⋯」好点太多 */
+  .w.gap{display:inline-flex;align-items:center;justify-content:center;
+    min-width:38px;height:26px;padding:0 8px;margin:0 3px;border-radius:999px;
+    border:1px solid var(--line);background:#f5f2ed;color:#8f8880;
+    font-size:11.5px;line-height:1;font-variant-numeric:tabular-nums;vertical-align:middle}
+  /* 会剪掉的停顿：褪色 + 细删除线（整片 104 处，线不能太粗，否则又变成满屏红） */
+  .w.gap.cut{background:#f8f5f2;border-color:#ece7e0;color:#b7b1a9;
+    text-decoration:line-through;text-decoration-color:rgba(217,58,63,.5);text-decoration-thickness:1px}
+  /* 你点了要留的停顿：绿底绿字，跟灰胶囊一眼分清 */
+  .w.gap.keep{background:#dcefe3;border-color:#8cc9a4;color:#1c6b41;font-weight:600}
+  .w.cur{outline:2px solid var(--accent);outline-offset:1px}
+
+  /* 底部操作条 */
+  #actions{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fffefb;
+    border-top:1px solid var(--line);padding:8px 10px calc(8px + var(--safe-b));display:flex;gap:8px;flex-wrap:wrap}
+  #actions .lbl{flex:0 0 100%;font-size:12px;color:var(--ink2);margin:-2px 0 4px}
+  #actions button{flex:1 1 0;min-width:64px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    font-size:15px;padding:11px 6px;font-weight:500}
+  #actions button.danger{background:var(--red);color:#fff;border-color:var(--red)}
+  #actions button.ok{background:var(--green);color:#fff;border-color:var(--green)}
+  #actions button.wide{flex:1 1 100%}
+  #actions button:disabled{opacity:.45}
+
+  /* 出片进度条：常驻在底部操作栏顶部，滚动到哪都看得见 */
+  #rbar{flex:1 1 100%;display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.35;
+    background:var(--amber-bg);color:var(--amber);border-radius:9px;padding:8px 10px;margin-bottom:4px}
+  #rbar[hidden]{display:none}
+  #rbar.done{background:var(--green-bg);color:var(--green)}
+  #rbar.err{background:var(--red-bg);color:var(--red)}
+  #rbar .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 auto}
+  #rbar.run .dot{animation:rbpulse 1.1s ease-in-out infinite}
+  #rbar .txt{flex:1;min-width:0}
+  #rbar .t{font-variant-numeric:tabular-nums;opacity:.75;flex:0 0 auto}
+  @keyframes rbpulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+  #rbar.err{cursor:pointer}   /* 打回状态下点一下能重看原因 */
+
+  /* 出片被打回：原因浮层（2026-11-09）
+     以前 failed 只写进底部条一行字，手机上一闪就没了、滚走更找不到；
+     现在原因自动弹出来，关掉之后点红色进度条还能再打开。 */
+  #rwhy{position:fixed;left:10px;right:10px;bottom:calc(104px + var(--safe-b));z-index:46;
+    background:#fffefb;border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 12px 30px -12px rgba(0,0,0,.38);padding:12px 14px;
+    max-height:56vh;overflow:auto;-webkit-overflow-scrolling:touch}
+  #rwhy[hidden]{display:none}
+  #rwhy .rw-h{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--red)}
+  #rwhy .rw-h button{margin-left:auto;border:0;background:transparent;font-size:17px;
+    line-height:1;color:var(--ink2);padding:2px 4px}
+  #rwhy .rw-b{margin-top:8px;font-size:13.5px;line-height:1.6;color:var(--ink);
+    white-space:pre-wrap;word-break:break-word}
+  #rwhy .rw-tip{margin-top:10px;font-size:12.5px;color:var(--ink2)}
+  #rwhy .rw-f{display:flex;gap:8px;margin-top:10px}
+  #rwhy .rw-f button{flex:1;border:1px solid var(--line);border-radius:9px;padding:10px;
+    font-size:14px;background:#fff}
+  #rwhy .rw-f button.ok{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+
+  /* 微调面板 */
+  #pad{margin:8px 12px 0;display:none}
+  #pad.show{display:block}
+  #pad .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  #pad .row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:15px}
+  #pad .row .k{flex:0 0 92px;color:var(--ink2);font-size:14px}
+  #pad .row input[type=range]{flex:1}
+  #pad button{border:1px solid var(--line);border-radius:8px;background:#fbfaf8;padding:6px 10px;min-width:44px}
+  #pad .v{font-variant-numeric:tabular-nums;min-width:56px;text-align:right;font-size:14px;color:var(--ink2)}
+
+  /* 停顿面板：静音段逐条「切 / 留」 */
+  #pauses{margin:8px 12px 0;display:none}
+  #pauses.show{display:block}
+  #pauses .box{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  #pauses .ph{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink2)}
+  #pauses .ph b{color:var(--ink);font-size:14px}
+  #pauses .ph .tip{margin-left:auto;font-size:12px;color:#b3ada5}
+  #pauses .ph .paf{margin-left:auto;font-size:12px;border:1px solid var(--line);border-radius:7px;
+    background:#fbfaf8;padding:4px 8px;min-height:30px;color:var(--ink2);white-space:nowrap}
+  #pauses .ph .paf.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  #pauses .plist{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .pa{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px dashed #f0ece6;font-size:14px}
+  .pa:last-child{border-bottom:0}
+  .pa .tm{flex:0 0 54px;font-variant-numeric:tabular-nums;color:var(--ink2);font-size:13px}
+  .pa .du{flex:0 0 40px;font-variant-numeric:tabular-nums;color:#b3ada5;font-size:13px}
+  .pa .st{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+  .pa .st.cut{color:var(--red)}
+  .pa .st.keep{color:var(--green)}
+  .pa .st.auto{color:#a09a92}
+  .pa .act{flex:0 0 auto;display:flex;gap:5px}
+  .pa .act button{border:1px solid var(--line);border-radius:8px;background:#fbfaf8;padding:5px 8px;
+    font-size:13px;min-width:42px;min-height:36px}
+  .pa .act button.on{background:var(--red);color:#fff;border-color:var(--red)}
+  .pa .act button.on.keep{background:var(--green);border-color:var(--green)}
+
+  /* toast */
+  #toast{position:fixed;left:50%;bottom:calc(110px + var(--safe-b));transform:translateX(-50%) translateY(8px);
+    background:rgba(31,29,26,.92);color:#fff;font-size:14px;padding:9px 14px;border-radius:10px;z-index:60;
+    opacity:0;transition:.18s;pointer-events:none;max-width:86vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* 弹窗（错别字更正） */
+  #mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:70;display:none}
+  #mask.show{display:block}
+  #dlg{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);z-index:71;width:min(88vw,360px);
+    background:#fff;border-radius:14px;padding:16px;display:none;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+  #dlg.show{display:block}
+  #dlg h3{margin:0 0 4px;font-size:17px}
+  #dlg p{margin:0 0 10px;font-size:13px;color:var(--ink2)}
+  #dlg input{width:100%;font-size:19px;padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit}
+  #dlg .btns{display:flex;gap:8px;margin-top:12px}
+  #dlg .btns button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--line);background:#fbfaf8;font-size:16px}
+  #dlg .btns button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  /* 首次引导
+     2026-11-24 修：8 条说明在手机小屏上比视口高，原样式 justify-content:center 且没有滚动，
+     内容上下都溢出、底部「知道了，开始」被顶到屏幕外，整层全屏遮罩关不掉 = 页面进不去。
+     改成可滚动 + 右上角常驻关闭按钮（fixed，滚动时也在），按钮 sticky 兜底。 */
+  #guide{position:fixed;inset:0;background:rgba(20,18,16,.86);z-index:80;display:none;color:#fff;
+    padding:calc(62px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));
+    flex-direction:column;justify-content:flex-start;gap:16px;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #guide.show{display:flex}
+  #guide .g{display:flex;gap:12px;align-items:flex-start;font-size:17px;line-height:1.6;flex:0 0 auto}
+  #guide .n{flex:0 0 28px;height:28px;border-radius:50%;background:#fff;color:#1f1d1a;display:grid;place-items:center;font-weight:700;font-size:15px}
+  #guide button{margin:6px 0 4px;background:#fff;color:#1f1d1a;border-radius:12px;padding:14px;font-size:17px;font-weight:600;flex:0 0 auto;
+    position:sticky;bottom:0;box-shadow:0 -10px 18px rgba(20,18,16,.86)}
+  #guide .gclose{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;
+    border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);
+    color:#fff;font-size:20px;line-height:42px;text-align:center;z-index:81;flex:0 0 auto}
+
+  /* 封面：渲染好的带标题封面缩略图，点一下全屏看 */
+  #cov{width:40px;height:71px;object-fit:cover;border-radius:7px;border:1px solid var(--line);
+    flex:0 0 auto;background:#f1efec}
+  /* 2026-11-12：打包没带封面图时，左上角仍要留「改封面标题」的入口，
+     否则封面图和改字入口一起消失，用户在手机上完全没法改。 */
+  #covBtn{width:40px;height:71px;flex:0 0 auto;border-radius:7px;border:1px dashed var(--accent);
+    background:var(--card);color:var(--accent);font-size:11px;line-height:1.35;
+    padding:4px 2px;text-align:center;white-space:normal}
+  #covBtn[hidden],#cov[hidden]{display:none}
+  .cv-noimg{background:#f1efec;border:1px dashed var(--line);border-radius:10px;
+    padding:22px 14px;text-align:center;color:var(--ink2);font-size:14px;line-height:1.6}
+  .cv-noimg small{display:block;margin-top:6px;font-size:12px}
+  .cv-noimg[hidden],#cvImg[hidden]{display:none}
+  #cview{position:fixed;inset:0;background:rgba(15,14,13,.92);z-index:90;display:none;
+    align-items:center;justify-content:center;padding:18px}
+  #cview.show{display:flex}
+  #cview img{max-width:100%;border-radius:10px}   /* 高度交给 #cvImg 的 max-height 控制 */
+
+  /* 配乐（2026-11-09 建 / 11-12 改）：一条窄条 + 底部抽屉。
+     「每条片子自动配一条，用户想换就在手机上换」——主条左端直接放 ▶ 播放键，
+     点一下就试听当前这首，不用先点进曲库；点曲名/「换」才是曲库列表。
+     列表只放 45s 试听片段，点▶才下载，不预载。 */
+  #bgmBar{display:flex;gap:6px;align-items:stretch;margin:8px 12px 0}
+  #bgmBar[hidden]{display:none}
+  .bgm-main{flex:1;min-width:0;display:flex;align-items:stretch;gap:8px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+  #bgmBar.playing .bgm-main{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  /* 拇指区：≥44px，播放中变实心蓝 + ■，状态一眼可见 */
+  .bgm-play{flex:0 0 44px;min-height:44px;border:1px solid #cfe0fb;border-radius:9px;
+    background:#f2f7ff;color:var(--accent);font-size:16px;font-weight:700;line-height:1;
+    display:grid;place-items:center}
+  .bgm-play:active{transform:scale(.96)}
+  .bgm-play.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .bgm-info{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;
+    background:none;border:0;padding:2px 0}
+  .bgm-info .bgm-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+  .bgm-info .bgm-tx b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bgm-info .bgm-tx i{font-style:normal;font-size:11.5px;color:var(--ink2);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bgm-info .bgm-go{flex:0 0 auto;font-size:12px;color:var(--accent);border:1px solid #cfe0fb;
+    background:#f2f7ff;border-radius:8px;padding:4px 8px}
+  .bgm-dice{flex:0 0 52px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+    font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.5px}
+  .bgm-dice:active{background:#f2f7ff}
+  #bview{position:fixed;inset:0;z-index:88;display:none;align-items:flex-end;
+    background:rgba(15,14,13,.45)}
+  #bview.show{display:flex}
+  .bv-wrap{width:100%;max-height:88vh;background:#fffefb;border-radius:16px 16px 0 0;
+    display:flex;flex-direction:column;min-height:0}
+  .bv-h{display:flex;align-items:center;gap:8px;padding:12px 14px 4px}
+  .bv-h b{font-size:16px}
+  .bv-h .bv-cnt{margin-left:auto;font-size:12px;color:var(--ink2)}
+  .bv-x{font-size:17px;line-height:1;color:var(--ink2);padding:4px 6px}
+  .bv-sub{padding:0 14px 8px;font-size:12px;color:var(--ink2);line-height:1.45}
+  .bv-list{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 10px calc(10px + var(--safe-b))}
+  .bv-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;
+    border:1px solid var(--line);border-radius:11px;background:#fff;margin-bottom:8px}
+  .bv-item.on{border-color:var(--accent);background:#f2f7ff;box-shadow:inset 0 0 0 1px var(--accent)}
+  .bv-play{flex:0 0 38px;height:38px;border:1px solid var(--line);border-radius:50%;background:#fbfaf8;
+    font-size:13px;display:grid;place-items:center;color:var(--ink)}
+  .bv-play.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .bv-t{flex:1;min-width:0}
+  .bv-n{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bv-m{font-size:11.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bv-ck{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--accent);opacity:0}
+  .bv-item.on .bv-ck{opacity:1}
+  .bv-tip{padding:2px 4px 10px;font-size:11.5px;color:#8f8880;line-height:1.5}
+
+  .empty{padding:18px;text-align:center;color:var(--ink2);font-size:14px}
+</style>
+</head>
+<body>
+
+<header id="hd">
+  <img id="cov" alt="" hidden>
+  <button id="covBtn" class="tap" type="button" hidden>封面<br>改字</button>
+  <div class="hd-t">
+    <div class="t1" id="title">加载中…</div>
+    <div class="t2" id="meta"></div>
+  </div>
+  <div class="hd-r">
+    <button id="btnPad" class="tap">微调</button>
+  </div>
+</header>
+
+<div id="statusbar"><span id="stTxt">正在加载…</span><button id="btnRetry" hidden>重试</button></div>
+
+<div id="finalbar" hidden>
+  <span class="fb-tag" id="fbTag">成片复检</span>
+  <span class="fb-meta" id="fbMeta"></span>
+  <span class="fb-warn" id="fbWarn" hidden>有没出片的修改</span>
+</div>
+
+<div id="dock">
+<section id="player">
+  <div class="prow">
+    <div class="rail-wrap">
+      <div id="rail"><div id="railPlayed"></div><div id="railCuts"></div><div id="railKnob"></div></div>
+      <div class="times"><span id="tCur">0:00</span><span id="skipTip"></span><span id="tTot">0:00</span></div>
+    </div>
+  </div>
+  <div class="ctrls">
+    <button data-seek="-5">−5 秒</button>
+    <button id="btnSpeed">1.0×</button>
+    <button data-seek="5">＋5 秒</button>
+    <button id="btnSkip" class="on" title="开着时，划掉的字/剪掉的停顿在播放时会被跳过">跟随剪辑</button>
+    <button id="btnMix" title="把保留区间离线拼接成完整试听音频——听到的就是成片效果，无跳段无泄漏">听成片</button>
+  </div>
+</section>
+
+<section id="waveWrap">
+  <canvas id="wave"></canvas>
+  <div class="hintrow">
+    <div class="hint" id="waveHint">点波形跳转 · 点红块选中这段调边界</div>
+    <button id="btnZoomOut" class="wbtn" aria-label="缩小">−</button>
+    <button id="btnZoomIn" class="wbtn" aria-label="放大">＋</button>
+    <button id="btnPauses">停顿</button>
+  </div>
+</section>
+
+</div><!-- /#dock -->
+
+<section id="bgmBar" hidden>
+  <div class="bgm-main">
+    <button id="bgmPlay" class="bgm-play" type="button"
+            aria-label="试听当前配乐（45 秒）" title="点一下试听当前配乐，再点一下停止">▶</button>
+    <button id="bgmOpen" class="bgm-info" type="button" aria-label="打开配乐曲库换曲">
+      <span class="bgm-tx">
+        <b id="bgmName">配乐加载中…</b>
+        <i id="bgmMood">点这里换一条</i>
+      </span>
+      <span class="bgm-go">换</span>
+    </button>
+  </div>
+  <button id="bgmDice" class="bgm-dice" type="button" aria-label="随机换一条" title="随机换一条">随机</button>
+</section>
+
+<div id="bview">
+  <div class="bv-wrap">
+    <div class="bv-h">
+      <b>配乐</b><span class="bv-cnt" id="bvCnt"></span>
+      <button id="bvClose" class="bv-x" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="bv-sub" id="bvSub">每首都能点 ▶ 试听 45 秒。选定后出片时按这首配，音量自动压在人声下面。</div>
+    <div class="bv-list" id="bvList"></div>
+  </div>
+</div>
+
+<section id="pad">
+  <div class="box">
+    <div class="row"><span class="k">句头余量</span>
+      <button data-pad="padStart" data-d="-1">−</button>
+      <span class="v" id="vPadStart">2 帧</span>
+      <button data-pad="padStart" data-d="1">＋</button>
+    </div>
+    <div class="row"><span class="k">句尾余量</span>
+      <button data-pad="padEnd" data-d="-1">−</button>
+      <span class="v" id="vPadEnd">2 帧</span>
+      <button data-pad="padEnd" data-d="1">＋</button>
+    </div>
+    <div class="row" style="color:var(--ink2);font-size:13px">
+      余量越大，句子前后留的气口越长；改完会在下方实时预览总时长。
+    </div>
+    <div class="row"><span class="k">停顿阈值</span>
+      <button id="btnThDown">−</button>
+      <span class="v" id="vTh">≥ 0.3s 才剪</span>
+      <button id="btnThUp">＋</button>
+    </div>
+    <div class="row"><span class="k">字幕跟随</span>
+      <button id="btnFollow" style="flex:1">开</button>
+    </div>
+    <div class="row" style="color:var(--ink2);font-size:13px">
+      阈值以下的停顿保留（更自然）；改完即时生效，也会用于最终出片。
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnReset" style="flex:1;padding:11px">恢复到 AI 预选</button>
+    </div>
+  </div>
+</section>
+
+<section id="pauses">
+  <div class="box">
+    <div class="ph">
+      <b>停顿</b><span id="paCnt">0</span>
+      <button id="paFilter" class="paf">只看能改的</button>
+    </div>
+    <div class="plist" id="paList"></div>
+  </div>
+</section>
+
+<section id="sublinePanel" hidden>
+  <div class="sl-box">
+    <div class="sl-h">
+      <b>成片字幕 · 分行</b><span class="sl-cnt" id="slCnt"></span>
+      <button id="slReset" class="sl-x" type="button">恢复默认</button>
+      <button id="slToggle" class="sl-x" type="button">收起</button>
+    </div>
+    <div class="sl-tip">下面一行＝成片里的一屏字幕。<b>点某个字</b>＝从这个字起断成两行；点右边的「并入上一行」＝把两行合起来。审过的分行出片就照着来。<b>改错别字／删字请到下面的逐字稿</b>（长按一个字＝改字）。</div>
+    <div class="sl-list" id="slList"></div>
+    <div class="sl-foot" id="slFoot"></div>
+  </div>
+</section>
+
+<main id="script"></main>
+
+<div id="actions">
+  <div id="rbar" hidden><span class="dot"></span><span class="txt" id="rbarTxt"></span><span class="t" id="rbarTime"></span></div>
+  <div id="actFixed"><button id="btnDone" class="primary tap">改好了，出片</button><button id="btnPublish" class="tap">发布</button><button id="btnUndo" class="tap" title="撤销上一步">↶</button><button id="btnPlay" class="locked tap" aria-label="播放/暂停">▶</button></div>
+</div>
+
+<div id="toast"></div>
+<div id="rwhy" hidden>
+  <div class="rw-h"><span id="rwhyTitle">出片被打回</span><button id="rwhyX" aria-label="关闭">✕</button></div>
+  <div class="rw-b" id="rwhyBody"></div>
+  <div class="rw-tip" id="rwhyTip">改好之后点「重新出片」，本机会再剪一遍。</div>
+  <div class="rw-f"><button id="rwhyOk" class="ok">知道了</button></div>
+</div>
+<div id="cview">
+  <div class="cv-wrap">
+    <img id="cvImg" alt="封面">
+    <div id="cvNoImg" class="cv-noimg" hidden>封面图还没生成
+      <small>标题照常能改，出片时会按这段字重做封面</small>
+    </div>
+    <div class="cv-ed">
+      <div class="cv-r1"><b>封面文案</b><span id="covCount" class="cb-cnt">0 字</span>
+        <button id="cvClose" class="cv-x" aria-label="关闭">✕</button></div>
+      <div class="cv-chips" id="cvChips"></div>
+      <textarea id="covTitle" rows="2" placeholder="也可以自己写（第一人称，≤14 字最好）"></textarea>
+      <div class="cv-r2">
+        <span class="cb-hint">出片时按这段字重做封面，并烧进成片第一帧</span>
+        <button id="covSave" class="cb-save">保存文案</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="mask"></div>
+<div id="dlg">
+  <h3>改错别字</h3>
+  <p id="dlgHint">把识别错的字改成对的</p>
+  <input id="dlgInput" type="text" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div class="btns">
+    <button id="dlgCancel">取消</button>
+    <button id="dlgClear">清空</button>
+    <button id="dlgOk" class="primary">改好了</button>
+  </div>
+</div>
+
+<div id="guide">
+  <div class="gclose" id="guideClose" role="button" aria-label="关闭说明">✕</div>
+  <div class="g"><span class="n">1</span><span>先点<b>右下角的 ▶</b> 听一遍——<b>听到的就是成片</b>，划掉的字会被自动跳过。第一次点是为了让手机允许放声音。</span></div>
+  <div class="g"><span class="n">2</span><span>听到说错的地方，<b>点一下那个字</b>＝剪掉，再点回来。<b>长按后手指拖过一片</b>，松手就整段删掉。<b>识别错了字要改？长按那一个字别动，松手就弹出改字框</b>。</span></div>
+  <div class="g"><span class="n">3</span><span>句子里灰底的 <b>0.6s</b> 小胶囊是一处停顿，<b>点一下变绿＝留着</b>，再点变回灰＝剪掉。波形上<b>双击</b>某段停顿也是同样效果。</span></div>
+  <div class="g"><span class="n">4</span><span>改完点右上角 <b>改好了，出片</b>，本机会自动开始剪；出完会发到群里。</span></div>
+  <div class="g"><span class="n">5</span><span>想按时间挨个过一遍停顿，点波形右边的 <b>停顿</b>。</span></div>
+  <div class="g"><span class="n">6</span><span>想确认「原来那句到底说的啥」，点播放器右下角 <b>跟随剪辑</b> 切成 <b>听原声</b>，再点回来。</span></div>
+  <div class="g"><span class="n">7</span><span>波形太小看不清？<b>双指捏合</b>或点波形右侧 <b>＋/−</b> 放大。在波形上<b>长按拖一段</b>松手＝剪掉那一段；点红块后<b>拖两端的红点</b>可微调切点。</span></div>
+  <div class="g"><span class="n">8</span><span>上面「<b>成片字幕 · 分行</b>」一行就是成片里的一屏字幕，跟着声音会亮。<b>点某个字</b>＝从那儿断成两行，<b>并入上一行</b>＝合起来；审过的分行出片照着来。</span></div>
+  <button id="guideOk">知道了，开始</button>
+</div>
+
+<audio id="au" preload="metadata" playsinline webkit-playsinline></audio>
+
+<script src="/shared/compute_keeps.js?v=20261101192003"></script>
+<script>
+(function () {
+'use strict';
+
+// ── 上下文 ────────────────────────────────────────────────
+var qs = new URLSearchParams(location.search);
+var K = qs.get('k') || '';
+var m = /^\/r\/([^/]+)\//.exec(location.pathname);
+var JOB = m ? decodeURIComponent(m[1]) : '';
+var BASE = '/r/' + encodeURIComponent(JOB);
+var FPS = 30;
+var SAVE_DEBOUNCE = 600;
+// 与管线 compute_keeps.js 的 DEFAULTS.padFrames 对齐（0.2s ≈ 6 帧）
+var PAD_DEFAULT = 0.2;
+var calcError = null;   // 切割算法异常原因（显示给用户，不静默）
+
+if (!JOB || !K) {
+  document.getElementById('stTxt').textContent = '链接不完整，找 agent 重新发一次';
+  document.getElementById('statusbar').classList.add('err');
+  return;
+}
+
+// ── 运行时数据 ────────────────────────────────────────────
+var bundle = null, words = [], silence = [], peaks = null, S = null;
+var selWord = null;      // 选中的词下标
+var selCut = null;       // 选中的删除段下标（调边界）
+var pausesOpen = false;  // 停顿面板是否展开
+var onlyActionable = false;  // 停顿面板只看「切/留真的有用」的行
+var PAUSE_MIN = 0.3;     // 停顿面板只列 ≥ 此长度的静音段（太碎的点不准也没意义）
+var curTime = 0;
+var saveTimer = null, saving = false, dirty = false, lastSentAt = 0;
+var guideShown = false;
+
+var $ = function (id) { return document.getElementById(id); };
+var au = $('au');
+
+// ── 小工具 ────────────────────────────────────────────────
+function fmt(t) {
+  t = Math.max(0, t || 0);
+  var mm = Math.floor(t / 60), ss = Math.floor(t % 60);
+  return mm + ':' + (ss < 10 ? '0' + ss : ss);
+}
+function fmtFine(t) { return (t || 0).toFixed(2) + 's'; }
+function toast(msg, ms) {
+  var el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(function () { el.classList.remove('show'); }, ms || 2000);
+}
+function api(path, opt) {
+  var url = BASE + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'k=' + encodeURIComponent(K);
+  return fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opt || {}))
+    .then(function (r) {
+      if (r.status === 404) { var e = new Error('notfound'); e.code = 404; throw e; }
+      if (r.status === 409) return r.json().then(function (j) { var e = new Error('conflict'); e.code = 409; e.body = j; throw e; });
+      if (!r.ok) { var e2 = new Error('http ' + r.status); e2.code = r.status; throw e2; }
+      return r.json();
+    });
+}
+function setStatus(txt, isErr) {
+  $('stTxt').textContent = txt;
+  $('statusbar').classList.toggle('err', !!isErr);
+  $('btnRetry').hidden = !isErr;
+}
+
+// ── 封面：预览 + 改文案（2026-11-09）──────────────────────
+// 预览一直是头部左上角那张缩略图（点开放大）。这次加的是：放大之后能直接改上面的字，
+// 出片时按这段字重做封面并烧进成片第一帧。
+// 注意：改完不会立刻看到新封面——重做发生在出片时（apply_review → build_cover_project），
+// 所以保存后提示「出片后生效」。
+function initCover() {
+  var ta = $('covTitle');
+  if (!ta) return;
+  ta.value = String((S.coverTitle || (bundle && bundle.coverTitle) || '')).trim();
+  updateCovCount();
+  ta.addEventListener('input', updateCovCount);
+  $('covSave').addEventListener('click', saveCoverTitle);
+  $('cvClose').addEventListener('click', closeCover);
+  renderCoverChips();
+}
+
+/** 三个候选（bundle.coverCandidates，Agent 写的优先，脚本提炼兜底）：点一下就用它 */
+function renderCoverChips() {
+  var box = $('cvChips');
+  if (!box) return;
+  var list = (bundle && bundle.coverCandidates) || [];
+  box.innerHTML = '';
+  if (!list.length) return;
+  list.forEach(function (t) {
+    var b = document.createElement('button');
+    b.className = 'cv-chip';
+    b.type = 'button';
+    b.textContent = t;
+    b.addEventListener('click', function () {
+      $('covTitle').value = t;
+      updateCovCount();
+      saveCoverTitle();          // 选完就存，不用再点一次保存
+    });
+    box.appendChild(b);
+  });
+  paintCoverChips();
+}
+
+/** 高亮当前用的那条 */
+function paintCoverChips() {
+  var cur = String(($('covTitle') || {}).value || '').trim();
+  var chips = ($('cvChips') || {}).children || [];
+  for (var i = 0; i < chips.length; i++) {
+    chips[i].classList.toggle('on', chips[i].textContent === cur);
+  }
+}
+
+function openCover(src) {
+  var img = $('cvImg'), ph = $('cvNoImg');
+  var has = !!src;
+  // 2026-11-12：包里没有封面图时，弹层照样开，只是把大图换成一行说明，
+  // 文案输入框 / 三条候选 / 保存都不受影响。
+  if (img) { img.hidden = !has; if (has) img.src = src; else img.removeAttribute('src'); }
+  if (ph) ph.hidden = has;
+  var ta = $('covTitle');
+  if (ta) {
+    // 每次打开都用「状态里的值 > bundle 里的值」重填，避免上次没保存的残留
+    ta.value = String((S.coverTitle || (bundle && bundle.coverTitle) || '')).trim();
+    updateCovCount();
+  }
+  if (typeof renderCoverChips === 'function') renderCoverChips();
+  $('cview').classList.add('show');
+}
+function closeCover() { $('cview').classList.remove('show'); }
+
+function updateCovCount() {
+  var ta = $('covTitle'), el = $('covCount');
+  if (!ta || !el) return;
+  var t = ta.value.replace(/\s+/g, ' ').trim();
+  var bad = t.length > 14 || /[她他]/.test(t);
+  el.textContent = t.length + ' 字' + (bad ? '（建议第一人称、≤14 字）' : '');
+  el.classList.toggle('warn', bad);
+  if (typeof paintCoverChips === 'function') paintCoverChips();
+}
+
+function saveCoverTitle() {
+  var t = $('covTitle').value.replace(/\s+/g, ' ').trim();
+  if (!t) { toast('封面文案不能空着', 3000); return; }
+  if (t === String(S.coverTitle || '').trim()) { toast('文案没变', 2000); return; }
+  S.coverTitle = t;
+  if (FINAL_MODE) markEditForRender();     // 复检页改字 → 要再出一版才生效
+  setStatus('正在保存封面文案…');
+  Promise.resolve(saveNow()).then(function () {
+    setStatus('封面文案已保存，出片后封面就用这段字');
+    toast('已保存。出片后封面会换成这段字', 4200);
+  }).catch(function () {
+    setStatus('封面文案没存上，点「重试」', true);
+  });
+}
+
+// ── 配乐（2026-11-09）────────────────────────────────────
+// 曲库全站共用一份：GET /bgm/index.json（服务端读 bgm/library.json），试听走 /bgm/<id>.mp3
+// （45s 片段，带 Range）。页面只存 id 到 review_state.bgm，出片时 apply_review 按 id 找整轨。
+// 语义：默认是打包时随机挑的一条；用户想换就换，🎲 只换「这一条」，不会变成"出片时随机"——
+// 她得知道这条片子到底配的哪首，不能让她点完还不知道结果。
+var bgmTracks = [], bgmLoaded = false, bgmPreviewId = null;
+var bgmAu = null;
+
+function bgmTrack(id) {
+  for (var i = 0; i < bgmTracks.length; i++) if (bgmTracks[i].id === id) return bgmTracks[i];
+  return null;
+}
+
+function initBgm() {
+  var bar = $('bgmBar');
+  if (!bar) return;
+  $('bgmOpen').addEventListener('click', openBgm);
+  $('bgmPlay').addEventListener('click', toggleCurrentBgmPreview);
+  $('bgmDice').addEventListener('click', function () { pickRandomBgm(); });
+  $('bvClose').addEventListener('click', closeBgm);
+  $('bview').addEventListener('click', function (e) { if (e.target === $('bview')) closeBgm(); });
+  api('/bgm/index.json').then(function (j) {
+    bgmTracks = (j && Array.isArray(j.tracks)) ? j.tracks : [];
+    bgmLoaded = true;
+    if (!bgmTracks.length) { bar.hidden = true; return; }   // 服务器没同步曲库：整块不显示，别给空面板
+    bar.hidden = false;
+    if (!S.bgm || !bgmTrack(S.bgm)) {
+      // state 里没有（老任务）/ 曲子已下架：落到曲库第一条并写回状态，
+      // 出片端就不会因为拿到空值再随机一次（页面显示与实际成片必须一致）
+      S.bgm = bgmTracks[0].id;
+      scheduleSave();
+    }
+    paintBgm();
+    renderBgmList();
+  }).catch(function () { bar.hidden = false; paintBgm(); });
+}
+
+function paintBgm() {
+  var t = bgmTrack(S.bgm);
+  var nameEl = $('bgmName'), moodEl = $('bgmMood');
+  if (!nameEl) return;
+  if (t) {
+    nameEl.textContent = t.name;
+    // 主条已有 ▶ 和「换」两个入口，副标题只留风格/时长，窄屏上不被截断
+    moodEl.textContent = (t.mood || '配乐') + (t.dur ? ' · ' + fmt(t.dur) : '');
+  } else if (!bgmLoaded) {
+    nameEl.textContent = '配乐加载中…';
+    moodEl.textContent = '点这里换一条';
+  } else if (bgmTracks.length) {
+    nameEl.textContent = '没选配乐';
+    moodEl.textContent = '点这里挑一条';
+  } else {
+    nameEl.textContent = '配乐';
+    moodEl.textContent = '点这里换一条';
+  }
+}
+
+function renderBgmList() {
+  var box = $('bvList');
+  if (!box) return;
+  box.innerHTML = '';
+  $('bvCnt').textContent = bgmTracks.length ? (bgmTracks.length + ' 首') : '';
+  bgmTracks.forEach(function (t) {
+    var row = document.createElement('div');
+    row.className = 'bv-item' + (t.id === S.bgm ? ' on' : '');
+    row.setAttribute('data-id', t.id);
+
+    var play = document.createElement('button');
+    play.className = 'bv-play';
+    play.type = 'button';
+    play.textContent = '▶';
+    play.setAttribute('aria-label', '试听 ' + t.name);
+    play.addEventListener('click', function (e) {
+      e.stopPropagation();
+      toggleBgmPreview(t.id);
+    });
+
+    var tx = document.createElement('button');
+    tx.type = 'button';
+    tx.className = 'bv-t';
+    tx.style.cssText = 'background:none;border:0;padding:0;text-align:left';
+    tx.innerHTML = '<div class="bv-n"></div><div class="bv-m"></div>';
+    tx.querySelector('.bv-n').textContent = t.name;
+    tx.querySelector('.bv-m').textContent = (t.mood || '') + (t.dur ? ' · ' + fmt(t.dur) : '') +
+      (t.en ? ' · ' + t.en : '');
+    tx.addEventListener('click', function () { selectBgm(t.id); });
+
+    var ck = document.createElement('span');
+    ck.className = 'bv-ck';
+    ck.textContent = '用这条';
+
+    row.appendChild(play);
+    row.appendChild(tx);
+    row.appendChild(ck);
+    box.appendChild(row);
+  });
+  paintBgmPreview();   // 列表重建后，主条 ▶ 与「正在试听的那首」状态要对齐
+}
+
+function openBgm() {
+  if (!bgmTracks.length) {
+    // 没同步曲库时不装作能选：给出原因，让 Agent 去跑 deploy/ship.sh
+    toast('曲库还没同步到服务器，先让 agent 部署一次', 4000);
+    return;
+  }
+  renderBgmList();
+  $('bview').classList.add('show');
+}
+
+function closeBgm() {
+  stopBgmPreview();
+  $('bview').classList.remove('show');
+}
+
+/** 主条 ▶（2026-11-12）：不用点进曲库，点一下就试听「当前选定的这首」。
+ *  正在放这首 → 停；正在放抽屉里别的曲子 → 直接切回当前这首；没在放 → 开播。 */
+function toggleCurrentBgmPreview() {
+  if (!bgmTracks.length) {
+    toast('曲库还没同步到服务器，先让 agent 部署一次', 4000);
+    return;
+  }
+  if (!bgmTrack(S.bgm)) { openBgm(); return; }
+  if (bgmPreviewId === S.bgm) { stopBgmPreview(); return; }
+  toggleBgmPreview(S.bgm);
+}
+
+/** 试听：同一条再点就是停；换另一条会把上一条停掉 */
+function toggleBgmPreview(id) {
+  if (bgmPreviewId === id) { stopBgmPreview(); return; }
+  stopBgmPreview();
+  if (!bgmAu) {
+    bgmAu = new Audio();
+    bgmAu.preload = 'none';
+    bgmAu.addEventListener('ended', function () { bgmPreviewId = null; paintBgmPreview(); });
+    bgmAu.addEventListener('error', function () {
+      bgmPreviewId = null; paintBgmPreview();
+      toast('试听加载失败，可能是网络不好', 2600);
+    });
+  }
+  // 试听时把主音轨停掉：两路声音叠在一起，谁也听不清
+  try { if (!au.paused) au.pause(); } catch (e) {}
+  bgmPreviewId = id;
+  bgmAu.src = BASE + '/bgm/' + encodeURIComponent(id) + '.mp3?k=' + encodeURIComponent(K);
+  var p = bgmAu.play(), playingId = id;
+  if (p && p.catch) p.catch(function () {
+    if (bgmPreviewId !== playingId) return;   // 期间又切了曲子，别把新状态清掉
+    bgmPreviewId = null; paintBgmPreview();
+    toast('试听没播起来，再点一下', 2600);
+  });
+  paintBgmPreview();
+}
+
+function stopBgmPreview() {
+  if (bgmAu) { try { bgmAu.pause(); } catch (e) {} }
+  bgmPreviewId = null;
+  paintBgmPreview();
+}
+
+function paintBgmPreview() {
+  var list = ($('bvList') || {}).children || [];
+  for (var i = 0; i < list.length; i++) {
+    var row = list[i];
+    var on = row.getAttribute('data-id') === bgmPreviewId;
+    row.classList.toggle('playing', on);
+    var p = row.firstChild;
+    if (p) { p.textContent = on ? '■' : '▶'; p.classList.toggle('on', on); }
+  }
+  // 主条 ▶：放的是当前这首 → 变 ■ 可停；放的是抽屉里别的曲子 → 保持 ▶（点它切回当前这首）
+  var mb = $('bgmPlay'), bar = $('bgmBar');
+  var curPlaying = !!bgmPreviewId && bgmPreviewId === S.bgm;
+  if (mb) {
+    mb.textContent = curPlaying ? '■' : '▶';
+    mb.classList.toggle('on', curPlaying);
+    mb.setAttribute('aria-label', curPlaying ? '停止试听配乐' : '试听当前配乐（45 秒）');
+    mb.title = curPlaying ? '正在试听，点一下停止' : '点一下试听当前配乐，再点一下停止';
+  }
+  if (bar) bar.classList.toggle('playing', curPlaying);
+}
+
+/** 选定一条：立刻存，出片时按它配 */
+function selectBgm(id) {
+  if (!bgmTrack(id)) return;
+  if (S.bgm === id) { closeBgm(); return; }
+  S.bgm = id;
+  paintBgm();
+  renderBgmList();
+  if (FINAL_MODE) markEditForRender();     // 复检页改配乐 → 要再出一版才生效
+  setStatus('配乐已改成「' + bgmTrack(id).name + '」，出片时生效');
+  Promise.resolve(saveNow()).then(function () {
+    toast('配乐：' + bgmTrack(id).name + '（出片时生效）', 3000);
+    closeBgm();
+  }).catch(function () { setStatus('配乐没存上，点「重试」', true); });
+}
+
+/** 🎲 随机换一条（避开当前这条，免得点了没反应） */
+function pickRandomBgm() {
+  if (!bgmTracks.length) { openBgm(); return; }
+  var pool = bgmTracks.filter(function (t) { return t.id !== S.bgm; });
+  if (!pool.length) pool = bgmTracks;
+  var t = pool[Math.floor(Math.random() * pool.length)];
+  selectBgm(t.id);
+}
+
+
+// ── 计算：状态 → 删除区间 → 保留段 ────────────────────────
+function deletedSet() { return new Set(S.finalSelected || []); }
+
+/** 词删除 → 连续 run → 区间。
+ *  注意：**不桥接未标记的 gap**。gap 不在 finalSelected 里 = 用户点了「留」，
+ *  这里必须断开，否则停顿会被前后两个删除段连起来吞掉——那「留」就是空承诺
+ *  （v1.7 面板里的「留」失效就是这个原因）。AI 初剪把 104 处停顿全标了删除，
+ *  所以默认行为不变；只有用户手动恢复的 gap 才会断开。 */
+function wordDeleteRuns() {
+  var del = deletedSet();
+  var runs = [], rs = -1, re = -1;
+  function flush() { if (rs >= 0) { runs.push({ s: rs, e: re }); rs = re = -1; } }
+  for (var i = 0; i < words.length; i++) {
+    if (del.has(i)) { if (rs < 0) rs = i; re = i; }
+    else flush();
+  }
+  flush();
+  return runs;
+}
+
+/** 删除区间（含手动切的静音段），并按 edgeOverrides 修正边界 */
+/** 空白词的时间戳是 ASR 均摊近似值，可能偏差 100~200ms（红块会切进旁边的字）。
+ *  吸附到「中心距离最近的静音段」（ffmpeg 能量检测，更可靠），距离太远不硬吸。 */
+function snapGapToSilence(w) {
+  if (!w.isGap) return { start: w.start, end: w.end };
+  var c = (w.start + w.end) / 2, best = null, bd = 1e9;
+  for (var i = 0; i < silence.length; i++) {
+    var sp = silence[i];
+    var d = Math.abs((sp.start + sp.end) / 2 - c);
+    if (d < bd) { bd = d; best = sp; }
+  }
+  if (!best || bd > 0.6) return { start: w.start, end: w.end };
+  return { start: best.start, end: best.end };
+}
+
+function deleteRanges() {
+  var out = [];
+  wordDeleteRuns().forEach(function (r) {
+    var sW = snapGapToSilence(words[r.s]);
+    var eW = snapGapToSilence(words[r.e]);
+    var st = Math.min(sW.start, eW.start);
+    var en = Math.max(sW.end, eW.end);
+    if (en - st < 0.02) en = st + 0.02;
+    out.push({
+      start: st,
+      end: en,
+      origCenter: +((words[r.s].start + words[r.e].end) / 2).toFixed(3)   // 保持原中心，edgeOverrides 按 it 匹配
+    });
+  });
+  (S.manualCuts || []).forEach(function (idx) {
+    var sp = silence[idx];
+    if (!sp) return;
+    out.push({ start: sp.start, end: sp.end, origCenter: +((sp.start + sp.end) / 2).toFixed(3) });
+  });
+  // 边界微调：按 origCenter 匹配（段序号会因重算漂移，不能用序号）
+  (S.edgeOverrides || []).forEach(function (o) {
+    var best = null, bestD = 1e9;
+    out.forEach(function (r) {
+      var d = Math.abs(((r.start + r.end) / 2) - o.origCenter);
+      if (d < bestD) { bestD = d; best = r; }
+    });
+    if (best && bestD < 0.5) {   // ±0.5s 就近匹配：run 中心会随编辑微漂，0.08 太窄会静默失配
+      best.start = Math.max(0, Math.min(o.start, best.end - 0.02));
+      best.end = Math.min(bundle.duration, Math.max(o.end, best.start + 0.02));
+    }
+  });
+  out.sort(function (a, b) { return a.start - b.start; });
+  return out;
+}
+
+// ── 静音段的用户处置（切 / 留）──────────────────────────────
+// manualCuts / keptGaps 都存「静音段下标」（silence 数组），与 M4 回灌端同一约定。
+//   cut  → 进 deleteRanges，一定切掉
+//   keep → 作为 excludedGaps 传给 computeFinalKeeps：算法不再对它做「内部长静音二次切」，
+//          吸附切点也不落进它（原本 compute_keeps.js 就支持，之前只是没人喂）
+/** 某个时间点落在哪个静音段里（波形双击用） */
+function silenceIndexAt(t) {
+  for (var i = 0; i < silence.length; i++) {
+    if (t >= silence[i].start && t <= silence[i].end) return i;
+  }
+  return -1;
+}
+
+function markOf(i) {
+  if ((S.manualCuts || []).indexOf(i) >= 0) return 'cut';
+  if ((S.keptGaps || []).indexOf(i) >= 0) return 'keep';
+  return 'auto';
+}
+
+/** 设 / 清一个静音段的处置；两个数组互斥，保证语义不打架 */
+function setMark(i, mark) {
+  S.manualCuts = (S.manualCuts || []).filter(function (x) { return x !== i; });
+  S.keptGaps = (S.keptGaps || []).filter(function (x) { return x !== i; });
+  if (mark === 'cut') S.manualCuts.push(i);
+  else if (mark === 'keep') S.keptGaps.push(i);
+  S.manualCuts.sort(function (a, b) { return a - b; });
+  S.keptGaps.sort(function (a, b) { return a - b; });
+}
+
+/** keptGaps → computeFinalKeeps 的 excludedGaps。
+ *  除了面板点「留」的静音段（silence 下标），还要把逐字稿里被恢复成「留」的
+ *  gap 词按它自己的时间区间带上——否则这些 0.6s 停顿虽断开了删除段，
+ *  仍会被算法当作「保留段内部的长静音」二次切掉。 */
+function excludedGaps() {
+  var out = (S.keptGaps || []).map(function (i) { return silence[i]; }).filter(Boolean);
+  var del = deletedSet();
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i];
+    if (w.isGap && !del.has(i)) out.push({ start: w.start, end: w.end });
+  }
+  return out;
+}
+
+/** gap 词 → silence 下标（重叠最大的那一段）；匹配不上返回 -1 */
+function silenceIdxOfGap(wordIdx) {
+  var w = words[wordIdx];
+  if (!w || !w.isGap) return -1;
+  var dur = w.end - w.start, best = -1, bestOv = 0;
+  for (var i = 0; i < silence.length; i++) {
+    var ov = Math.min(silence[i].end, w.end) - Math.max(silence[i].start, w.start);
+    if (ov > bestOv) { bestOv = ov; best = i; }
+  }
+  return (best >= 0 && bestOv >= 0.5 * dur) ? best : -1;
+}
+
+/** silence 下标 → gap 词下标（给面板的「留」用，反查同一张对应关系） */
+function gapWordOfSilence(silenceIdx) {
+  var sp = silence[silenceIdx];
+  if (!sp) return -1;
+  var dur = sp.end - sp.start, best = -1, bestOv = 0;
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i];
+    if (!w.isGap) continue;
+    var ov = Math.min(sp.end, w.end) - Math.max(sp.start, w.start);
+    if (ov > bestOv) { bestOv = ov; best = i; }
+  }
+  return (best >= 0 && bestOv >= 0.5 * dur) ? best : -1;
+}
+
+/** 点逐字稿里的空白胶囊：切 ⇄ 留，直接生效 */
+function toggleGap(i) {
+  var w = words[i];
+  if (!w || !w.isGap) return;
+  var set = deletedSet();
+  var wasCut = set.has(i);
+  if (wasCut) {
+    set.delete(i);
+  } else {
+    set.add(i);
+    // 之前可能用面板「留」过（keptGaps），现在要切，清掉以免两个字段打架
+    var si = silenceIdxOfGap(i);
+    if (si >= 0 && (S.keptGaps || []).indexOf(si) >= 0) setMark(si, 'auto');
+  }
+  S.finalSelected = Array.from(set).sort(function (a, b) { return a - b; });
+  var d = w.end - w.start;
+  toast((wasCut ? '保留这 ' : '剪掉这 ') + d.toFixed(1) + 's 停顿');
+  au.currentTime = mixMapT(w.start);
+  curTime = w.start;                       // curTime 恒为原片坐标
+  afterEdit();
+}
+
+/** 这刀是「删的字」还是「算法自己切的」——决定静音段当前实际命运 */
+function coveredByDeletes(sp) {
+  return deleteRanges().some(function (r) {
+    return Math.min(r.end, sp.end) - Math.max(r.start, sp.start) > 0.02;
+  });
+}
+
+/** 静音阈值：纯空白的删除 run 短于它就不删（0.2s 的停顿留着更自然） */
+function applyGapThreshold() {
+  var th = (S.opts && S.opts.minKeepSilence != null) ? S.opts.minKeepSilence : 0.3;
+  var del = S.finalSelected || [];
+  var keep = [], run = [];
+  function flush() {
+    if (!run.length) return;
+    var allGap = run.every(function (i) { return words[i] && words[i].isGap; });
+    var sW = snapGapToSilence(words[run[0]]);
+    var eW = snapGapToSilence(words[run[run.length - 1]]);
+    var d = Math.max(sW.end, eW.end) - Math.min(sW.start, eW.start);
+    if (!(allGap && d < th)) keep = keep.concat(run);   // 夹着真字的 run 无论如何都删
+    run = [];
+  }
+  for (var i = 0; i < words.length; i++) {
+    if (del.indexOf(i) >= 0) run.push(i); else flush();
+  }
+  flush();
+  S.finalSelected = keep;
+}
+
+function computeKeeps() {
+  var ranges = deleteRanges().map(function (r) { return { start: r.start, end: r.end }; });
+  if (!window.ComputeKeeps) { calcError = '切割算法没加载上来'; return []; }
+  try {
+    // 未标记的空白词 = 用户/AI 都没说要剪 → 渲染端（apply_review）会把它们排除在
+    // 「内部二次切割」之外，预览必须同样排除，否则页面和成片对不上
+    var ex = (S.keptGaps || []).map(function (i) { return silence[i]; }).filter(Boolean);
+    for (var wi = 0; wi < words.length; wi++) {
+      if (words[wi].isGap && (S.finalSelected || []).indexOf(wi) < 0) {
+        ex.push({ start: words[wi].start, end: words[wi].end });
+      }
+    }
+    var r = window.ComputeKeeps.computeFinalKeeps(ranges, silence, bundle.duration, {
+      words: words,
+      deletedWordIdx: S.finalSelected || [],
+      speechSegments: (bundle.initial && bundle.initial.speechSegments) || null,   // v2.20：实测语音图（删除段末端校正依赖）
+      fineSpeechSegments: (bundle.initial && bundle.initial.fineSpeechSegments) || null,   // v2.21：最灵敏有效图（软起音校正依赖）
+      padStart: S.opts.padStart,
+      padEnd: S.opts.padEnd,
+      excludedGaps: ex
+    }) || [];
+    calcError = null;
+    return r;
+  } catch (e) {
+    console.error('computeFinalKeeps 失败', e);
+    calcError = e && e.message ? e.message : String(e);
+    return [];
+  }
+}
+
+// ── 播放跟随剪辑（听到的就是成片）────────────────────────────
+// 页面放的是原始 audio.mp3，删除线只是视觉标记——不处理的话，耳朵听到的和眼睛
+// 看到的对不上（2026-10-29 用户反馈）。这里用 computeKeeps() 的**成片保留区间**
+// 取补集，播放时一旦进入被剪掉的区间就跳到下一段开头，效果与最终渲染一致。
+var skipOn = (localStorage.getItem('koubo.skipOn') !== '0');   // 默认开
+// ── 架构简化（2026-11-08）──────────────────────────────────
+// 旧行为：倍速一开就自动切「听成片」（静态拼接 WAV），于是出现第二份真相源：
+// 编辑改的是 finalSelected，播放听的是进入时拼死的音频，必须重建才能对上，
+// 用户就会遇到「划掉的句子还在播」「改完非得点一下切换才生效」。
+// 新行为：≤ SKIP_MAX_RATE 一律走「源片 + 跳段」——状态只有一个 Set，
+// 改完清 pbCache 下一帧就生效，倍速只是 playbackRate，天然支持。
+// 只有 2.5×/3× 这类时钟延迟被放大的档位才回退到拼接源。
+// 一键回退：localStorage.koubo_mixAtSpeed = '1' 恢复旧行为。
+var SKIP_MAX_RATE = parseFloat(localStorage.getItem('koubo_skipMaxRate')) || 2.05;
+var MIX_AT_SPEED = (localStorage.getItem('koubo_mixAtSpeed') === '1');
+// 短删除段不发起 seek（2026-11-09 用户两次实测）：
+//  ①「自己爬起来 / 自己穿鞋」的「自」@121.74，前面 cut 0.148s → 重播；
+//  ②「熬出来的钱 / 一张一张往外递」的「一」@96.33，前面 cut 0.32s → 重播。
+// 两处都是「取消删除那段静音后重复立刻消失」，证明根因是 seek 落点预放，
+// 不是音频本身。注意用户看到的红块是 deleteRanges()（0.3~0.4s），
+// 与 playbackCuts() 的 cut 长度不是一回事。
+// 阈值 0.35s（原 0.25 漏掉 0.32s 这处），只放过短静音碎片；0.35s 以上
+// 的正常换气照跳。可用 localStorage.koubo_minSkipCut 调。
+var MIN_SKIP_CUT = parseFloat(localStorage.getItem('koubo_minSkipCut')) || 0.35;
+// ── 拼接源单一模式（2026-11-09 定版）────────────────────────
+// 跳段法在短静音段上会反复出现「下一字起音被 seek 落点预放一遍」，历史已有
+// 「舒」「现」，11-09 又出「自」「一」两次。与其不停调阈值，不如让播放恒等于
+// 按 keeps 拼好的音频：没有 seek，就永远不会重播，倍速也只是 playbackRate。
+// 编辑后由 scheduleMixRebuild 自动重建（约 0.1~0.3s，解码结果已缓存）。
+// 回退：localStorage.koubo_editPlayback = '1' 恢复旧的「源片 + 跳段」。
+var USE_MIX_DEFAULT = (localStorage.getItem('koubo_editPlayback') !== '1');
+var pbCache = null;        // 补集缓存（成片不保留的区间）
+var pbSkipAcc = 0;         // 本次已跳过多少秒
+var pbTipTimer = null;
+var pbSelfSeek = false;    // 区分「我们跳的」和「用户拖的」
+
+/** 成片不保留的区间 = 全片 − computeKeeps() 的保留段（与渲染端同一套算法） */
+function playbackCuts() {
+  if (pbCache) return pbCache;
+  var keeps = null;
+  try { keeps = computeKeeps(); } catch (e) { keeps = null; }
+  var dur = (bundle && bundle.duration) || 0;
+  if (!keeps || !keeps.length) {
+    // 算法没跑出来时退回「只按删除的字」，至少保证眼睛看到的删了耳朵也听不到
+    pbCache = deleteRanges().map(function (r) { return { start: r.start, end: r.end }; });
+    return pbCache;
+  }
+  var out = [], t = 0;
+  keeps.forEach(function (k) {
+    if (k.start > t + 0.001) out.push({ start: t, end: Math.min(k.start, dur) });
+    t = Math.max(t, k.end);
+  });
+  if (t < dur - 0.001) out.push({ start: t, end: dur });
+  // 2026-11-09 更正：短段「不发起 seek」的判断放在 pbTick 的动作层，
+  // **这里必须保留完整段列表**。playbackCuts() 同时供 pbSnap / pbHit / 波形 /
+  // mixKeeps 使用，一旦过滤就会和视觉红块（deleteRanges 画的）不一致，
+  // 出现「点字后蓝色光标落进红色删除段」。数据层只描述事实，动作层才做取舍。
+  // 预跳安全性（2026-11-01 根因修复）：短删除段（0.2~0.4s）会被音频时钟报告延迟
+  // 完整跨过——播进下一个字之后 seek 才触发，又跳回段尾 = 后一个字重播一遍
+  // （实测「第」「现」「操」全在这类 0.3s 段后；拉长边界之所以有效是因为段变长后
+  // 跨不过去了）。对策：在删除段起点前 0.18s（前一个 keep 的静音尾巴里）就提前
+  // seek 到段尾，跳过的全是静音，不再依赖「播进段里才发现」。仅当前方 0.2s
+  // 实测无语音（preSafe）才允许预跳——快语速语音贴着删除段时退回跨段检测。
+  var pseg = (bundle.initial && bundle.initial.speechSegments) || null;
+  if (pseg && pseg.length) {
+    out.forEach(function (c) {
+      var lastEnd = 0;
+      for (var pi = 0; pi < pseg.length; pi++) {
+        if (pseg[pi].start >= c.start) break;
+        if (pseg[pi].end > lastEnd) lastEnd = pseg[pi].end;
+      }
+      // 预跳提前量（2026-11-01 定稿，对所有删除段统一启用）：min(0.15, 可用静音+0.08)。
+      // 前方有静音垫时跳过的全是静音；没有垫（快语速语音贴段）时提前 0.08s 发起——
+      // 发起即闭麦（seek 静音包裹），尾音正常播完、删除段内容被静音跳过、
+      // 落点在段尾保护窗内。绝不依赖「播进段里才发现」（安卓时钟延迟会跨段），
+      // 也绝不做无 seek 兜底的预静音（报告时间一帧跳过删除段时静音会吞掉整句，
+      // 实测「第一笔抄在我男人」1.5s 无声即此）。
+      var avail = c.start - lastEnd;
+      c.preSafe = true;
+      c.preLead = Math.max(0.06, Math.min(0.15, avail + 0.08));
+    });
+  }
+  pbCache = out;
+  return out;
+}
+
+// 末尾留 30ms 容差：seek 的落点常比目标早 10~30ms，若不留容差会被判定为
+// "还在删除段里"，于是再 seek 一次——反复几次就听成「同一个字卡两遍」。
+var SEEK_EPS = 0.03;
+var lastSeekTarget = -1;   // 上一次跳到的位置，防止对同一目标反复 seek
+
+function pbHit(t) {
+  var rs = playbackCuts();
+  for (var i = 0; i < rs.length; i++) {
+    if (t >= rs[i].start && t < rs[i].end - SEEK_EPS) return rs[i];
+  }
+  return null;
+}
+
+/** 把落点吸附出被剪区间（用户拖到红区里时，直接给下一段的开头） */
+function pbSnap(t) {
+  var r = pbHit(t);
+  var dur = (bundle && bundle.duration) || 0;
+  return r ? Math.min(r.end + 0.01, dur) : t;
+}
+
+function pbTip() {
+  var el = $('skipTip');
+  if (!el) return;
+  el.textContent = '✂ 已跳过 ' + pbSkipAcc.toFixed(1) + 's';
+  el.classList.add('show');
+  if (pbTipTimer) clearTimeout(pbTipTimer);
+  pbTipTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+}
+
+function paintSkipBtn() {
+  var b = $('btnSkip');
+  if (!b) return;
+  b.textContent = skipOn ? '✂ 跟随剪辑' : '🎧 听原声';
+  b.classList.toggle('on', skipOn);
+}
+
+/** rAF 主循环：① 每帧更新波形游标/进度条（timeupdate 只有 4Hz，游标会一顿一顿）
+ *  ② 逐帧检测跳段（短删除段在 4Hz 下会整段漏过去） */
+/** 试听：选中字 → 从这句开头播到下一个切点；选中剪掉段 → 播它前后各 0.6s */
+var previewUntil = null;
+
+function previewSelection() {
+  var cuts = playbackCuts(), start = null, end = null;
+  if (selWord !== null && words[selWord]) {
+    start = Math.max(0, words[selWord].start - 0.25);
+  } else if (selCut !== null) {
+    var r = deleteRanges()[selCut];
+    if (!r) return;
+    start = Math.max(0, r.start - 0.6);
+    end = Math.min(bundle.duration, r.end + 0.6);
+  }
+  if (start === null) return;
+  if (end === null) {
+    end = bundle.duration;
+    for (var i = 0; i < cuts.length; i++) {
+      if (cuts[i].start > start + 0.05) { end = cuts[i].start; break; }
+    }
+  }
+  au.currentTime = mixMapT(start);
+  curTime = start;
+  previewUntil = end;
+  au.play().catch(function () {});
+  toast('试听这一段，到切点自动停', 2200);
+}
+
+// ── 成片复检模式（2026-11-02）─────────────────────────────
+// bundle.mode === 'final' 时本页是"第 N 轮"：音频播【真实成片】(final.mp3)，字幕按
+// 成片时间轴，编辑能力全保留（可能还要返工）。时间轴映射复用现成的 mix 机制：
+// mixMode=true 时 UI 在原片坐标、音频在成片坐标，mixToSrc/srcToMix 互转。
+// 区别只在音源：成片=服务端 final.mp3；干声=客户端用 keeps 拼接源片（现成 buildMix）。
+var FINAL_MODE = false;
+var finalSrcUrl = '';      // 服务端 final.mp3
+var drySrcUrl = '';        // 客户端拼接近似（btnMix 原能力）
+var mixSrcKind = 'final';  // 'final' | 'dry'
+var editSinceRender = false;   // 本轮出片后是否又改过（提示"需要再出一版"）
+
+// 实时跳段受 iOS 媒体时间报告粒度限制（~0.5s），删除段开头的字会泄漏（实测「等我躺」）。
+// 拼接版 = 成片本体：PCM 级精确拼接，预览听感与成片完全一致。编辑定位仍用跳段模式。
+var mixMode = false, mixPrevSrc = null;
+var mixBySpeed = false;   // 这次进成片源是不是「倍速」带的（回 1x 才自动退出；手点的不退）
+var mixCache = null;   // {key, url}
+function encodeWav(ab) {
+  var nch = ab.numberOfChannels, sr = ab.sampleRate, len = ab.length;
+  var bytes = 44 + len * nch * 2;
+  var buf = new ArrayBuffer(bytes), v = new DataView(buf);
+  var wr = function (off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  wr(0, 'RIFF'); v.setUint32(4, bytes - 8, true); wr(8, 'WAVE'); wr(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nch, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * nch * 2, true);
+  v.setUint16(32, nch * 2, true); v.setUint16(34, 16, true);
+  wr(36, 'data'); v.setUint32(40, len * nch * 2, true);
+  var off = 44;
+  var chans = []; for (var c = 0; c < nch; c++) chans.push(ab.getChannelData(c));
+  for (var i = 0; i < len; i++) {
+    for (var c = 0; c < nch; c++) {
+      var s = Math.max(-1, Math.min(1, chans[c][i]));
+      v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true); off += 2;
+    }
+  }
+  return buf;
+}
+
+function mixKeeps() {
+  var cuts = playbackCuts(); var keeps = []; var prev = 0;
+  var dur = (bundle && bundle.duration) || au.duration || 0;
+  cuts.forEach(function (c) { if (c.start > prev + 0.01) keeps.push([prev, c.start]); prev = Math.max(prev, c.end); });
+  if (dur > prev + 0.01) keeps.push([prev, dur]);
+  return keeps;
+}
+
+// 2026-11-09：源片只解码一次。旧版每次编辑重建都要 decodeAudioData 一整个
+// 3MB mp3（几百 ms ~ 1s），是「改动不能立刻听到」的主要延迟来源。
+// 缓存 AudioBuffer 后，重建只剩片段内存拷贝 + WAV 编码（几十 ms）。
+var mixDecodedBuf = null, mixDecoding = null, mixCtx = null;
+function getDecodedAudio() {
+  if (mixDecodedBuf) return Promise.resolve(mixDecodedBuf);
+  if (mixDecoding) return mixDecoding;
+  var raw = window._audioBlob
+    ? window._audioBlob.arrayBuffer()
+    : fetch(BASE + '/audio.mp3?k=' + encodeURIComponent(K)).then(function (r) {
+        if (!r.ok) throw new Error(r.status); return r.arrayBuffer();
+      });
+  mixDecoding = raw.then(function (buf) {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    var ctx = new Ctx();
+    mixCtx = ctx;    // 留给 createBuffer 复用，不 close
+    return new Promise(function (resolve, reject) {
+      try {
+        ctx.decodeAudioData(buf, function (ab) { mixDecodedBuf = ab; resolve(ab); },
+                            function () { reject(new Error('decode failed')); });
+      } catch (e) { reject(e); }
+    });
+  }).then(function (ab) { mixDecoding = null; return ab; },
+          function (e) { mixDecoding = null; throw e; });
+  return mixDecoding;
+}
+
+function buildMix(cb) {
+  var keeps = mixKeeps();
+  var key = JSON.stringify(keeps);
+  if (mixCache && mixCache.key === key) { cb(mixCache.url, keeps); return; }
+  getDecodedAudio().then(function (ab) {
+    try {
+      var sr = ab.sampleRate;
+      var total = keeps.reduce(function (a, k) { return a + (k[1] - k[0]); }, 0);
+      var out = (mixCtx || new (window.AudioContext || window.webkitAudioContext)())
+        .createBuffer(ab.numberOfChannels, Math.max(1, Math.ceil(total * sr)), sr);
+      var pos = 0;
+      keeps.forEach(function (k) {
+        var s0 = Math.max(0, Math.floor(k[0] * sr));
+        var len = Math.max(0, Math.min(Math.floor((k[1] - k[0]) * sr), ab.length - s0));
+        if (len <= 0) return;
+        for (var c = 0; c < ab.numberOfChannels; c++) {
+          out.getChannelData(c).set(ab.getChannelData(c).subarray(s0, s0 + len), pos);
+        }
+        pos += len;
+      });
+      var oldUrl = mixCache && mixCache.url;
+      var url = URL.createObjectURL(new Blob([encodeWav(out)], { type: 'audio/wav' }));
+      mixCache = { key: key, url: url };
+      // 延迟释放旧 blob：正在读它的 <audio> 可能还没完成换源
+      if (oldUrl) setTimeout(function () { try { URL.revokeObjectURL(oldUrl); } catch (e) {} }, 3000);
+      cb(url, keeps);
+    } catch (e) { cb(null, keeps); }
+  }).catch(function () { cb(null, keeps); });
+}
+
+function mixToSrc(mixT) {
+  var keeps = mixKeeps(); var acc = 0;
+  for (var i = 0; i < keeps.length; i++) {
+    var len = keeps[i][1] - keeps[i][0];
+    if (mixT <= acc + len) return keeps[i][0] + Math.max(0, mixT - acc);
+    acc += len;
+  }
+  return keeps.length ? keeps[keeps.length - 1][1] : 0;
+}
+
+function srcToMix(srcT) {
+  var keeps = mixKeeps(); var acc = 0;
+  for (var i = 0; i < keeps.length; i++) {
+    var len = keeps[i][1] - keeps[i][0];
+    if (srcT <= keeps[i][1]) return Math.min(acc + Math.max(0, srcT - keeps[i][0]), acc + len);
+    acc += len;
+  }
+  return acc;
+}
+
+// 统一定位入口（2026-11-01）：mix 模式下用户定位的都是原片时间轴坐标
+//（点字/±5秒/拖波形/点停顿），自动映射到拼接时间轴；播放框显示也映射回原片坐标
+//（此前 mix 模式播放框显示拼接时间 = 视觉位置落后实际内容数秒，实测「上一条是
+//我摆的身体上的账」播放框在句内、声音已在「身体它提前3天」）。
+function mixMapT(t) {
+  var dur = (bundle && bundle.duration) || t;
+  var tt = Math.max(0, Math.min(dur, t));
+  return mixMode ? srcToMix(tt) : tt;
+}
+// ── 换音源而不断播（2026-11-03 重写）────────────────────────
+// 之前三处换源都是：au.src = url; au.load(); au.currentTime = Math.min(pos, au.duration || 1)
+// 两个坑叠在一起 ——
+//   ① load() 之后 au.duration 立刻是 NaN，`|| 1` 把目标位置夹成 1 秒 → 一开倍速就回开头；
+//   ② seek 发在 loadedmetadata 之前，iOS 直接丢弃（等于又从 0 播）。
+// 统一改成本函数：先记住「听到哪 / 多快 / 播没播」，等元数据就绪再 seek，然后原样恢复。
+function swapAudioSrc(url, wantT, cb) {
+  if (!url) { if (cb) cb(false); return; }
+  var wasPlaying = !au.paused && !au.ended;
+  var rate = au.playbackRate || 1;
+  var done = false;
+  var apply = function (force) {
+    if (done) return;
+    var dur = (isFinite(au.duration) && au.duration > 0) ? au.duration : 0;
+    if (!dur && !force) return;   // 元数据还没到，等事件
+    done = true;
+    var t = Math.max(0, wantT || 0);
+    if (dur > 0) t = Math.min(t, Math.max(0, dur - 0.05));
+    try { au.currentTime = t; } catch (e) {}
+    au.defaultPlaybackRate = rate;
+    au.playbackRate = rate;
+    if (wasPlaying) {
+      var p = au.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+    if (cb) cb(true);
+  };
+  au.pause();
+  au.src = url;
+  au.load();
+  au.addEventListener('loadedmetadata', function () { apply(false); }, { once: true });
+  // 兜底：个别浏览器对 blob/wav 不派发 loadedmetadata（但 readyState 已经够了）
+  setTimeout(function () { apply(true); }, 1600);
+}
+/** 单一模式下按钮语义：默认就是成片，btnMix = 临时听原声；btnSkip 隐藏 */
+function paintModeButtons() {
+  if (FINAL_MODE) return;           // 成片复检页有自己的音源切换 UI
+  var bm = $('btnMix'), bs = $('btnSkip');
+  if (!bm) return;
+  if (USE_MIX_DEFAULT) {
+    bm.textContent = mixMode ? '听原声' : '回到成片';
+    bm.title = mixMode
+      ? '临时听未经剪辑的原片（用于核对），再点一次回到成片'
+      : '按当前剪辑拼好音频播放（默认模式）';
+    bm.classList.toggle('on', !mixMode);
+    if (bs) bs.style.display = 'none';   // 音频本身已剪好，无需「跟随剪辑」开关
+  } else {
+    bm.textContent = mixMode ? '回到编辑播放' : '听成片';
+    bm.title = '把保留区间离线拼接成完整试听音频';
+    bm.classList.toggle('on', mixMode);
+    if (bs) bs.style.display = '';
+    paintSkipBtn();
+  }
+}
+
+/** 默认进入拼接源；拼接失败自动回退到跳段法，保证页面仍可用 */
+function enterMixDefault() {
+  paintModeButtons();
+  mixEnter(function (ok) {
+    paintModeButtons();
+    if (!ok) {
+      USE_MIX_DEFAULT = false;
+      try { localStorage.setItem('koubo_editPlayback', '1'); } catch (e) {}
+      toast('成片音频拼接失败，已回退到跟随剪辑播放', 3200);
+      paintModeButtons();
+    }
+  }, false);
+}
+
+function mixExit() {   // 临时回原片（时间轴映射回原位）
+  var nowMix = au.currentTime;
+  var srcT = mixToSrc(nowMix);
+  mixMode = false;
+  mixBySpeed = false;
+  var back = mixPrevSrc || (BASE + '/audio.mp3?k=' + encodeURIComponent(K));
+  swapAudioSrc(back, Math.min(srcT, (bundle && bundle.duration) || srcT));
+  curTime = srcT;
+  paintModeButtons();
+}
+function mixEnter(cb, bySpeed) {   // 进拼接音源（拼接 → 换源 → 位置映射）
+  if (mixMode) { if (cb) cb(true); return; }
+  var bm = $('btnMix');
+  if (bm) bm.textContent = '拼接中…';
+  buildMix(function (url, keeps) {
+    if (!url) {
+      paintModeButtons();
+      if (cb) cb(false); else toast('拼接失败，请重试', 2400);
+      return;
+    }
+    // 位置在「真正换源的这一刻」取，不是点按钮那一刻——拼接要几十到几百毫秒，
+    // 提前取会把你这一两秒听到的内容又倒回去。
+    var fromT = au.currentTime;
+    mixPrevSrc = au.src;
+    mixMode = true;
+    mixBySpeed = !!bySpeed;
+    var total = keeps.reduce(function (a, k) { return a + k[1] - k[0]; }, 0);
+    // 位置换算 + 倍速/播放状态由 swapAudioSrc 原样接上：听感上就是「接着往下放」
+    swapAudioSrc(url, srcToMix(fromT), function (ok) {
+      curTime = mixToSrc(au.currentTime);
+      paintModeButtons();
+      if (cb) cb(ok, total);
+      else if (ok) toast('成片试听中（' + fmt(total) + '）——听到什么成片就是什么', 3600);
+    });
+  });
+}
+$('btnMix').addEventListener('click', function () {
+  if (FINAL_MODE) { switchMixSrc(); return; }
+  if (mixMode) {
+    mixExit();
+    toast(USE_MIX_DEFAULT ? '临时听原声（再点一次回到成片）' : '回到编辑播放', 1600);
+  } else mixEnter(null, false);
+});
+
+// ── 成片复检：音源切换（成片 ←→ 干声）────────────────────
+// 为什么需要两个音源：成片 mp3 混了 BGM 和降噪，听整体效果最准，但听边界（字头有没
+// 有切掉、尾音有没有残留）最不准——BGM 会把 0.02~0.05s 的细节糊掉。精修边界必须
+// 切到干声（客户端用 keeps 拼接源片，即 btnMix 的老能力）。
+function applyMixSrcDone(desc) {
+  var bm = $('btnMix');
+  if (bm) bm.textContent = (mixSrcKind === 'final') ? '干声' : '成片';
+  setStatus(desc, false);
+}
+function enterMixWithSrc(kind, cb) {
+  var prevSrc = au.src;
+  var go = function (url, label) {
+    if (!url) { if (cb) cb(false); else toast('音源不可用', 2200); return; }
+    var fromT = mixMode ? mixToSrc(au.currentTime) : au.currentTime;   // 统一成原片坐标
+    if (!mixMode) mixPrevSrc = prevSrc;
+    mixMode = true;
+    mixSrcKind = kind;
+    swapAudioSrc(url, srcToMix(fromT), function () {
+      curTime = mixToSrc(au.currentTime);
+      renderRail && renderRail(); renderWave && renderWave();
+      applyMixSrcDone(label);
+      if (cb) cb(true);
+    });
+  };
+  if (kind === 'final') {
+    go(finalSrcUrl, '成片中（听到的就是成片，含 BGM；改边界请切干声）');
+  } else {
+    buildMix(function (url) { go(url, '干声中（源片拼接近似，听得清字头字尾；改完点「再改一版」）'); });
+  }
+}
+function switchMixSrc() {
+  if (!mixMode) { enterMixWithSrc('final'); return; }
+  var next = (mixSrcKind === 'final') ? 'dry' : 'final';
+  enterMixWithSrc(next);
+}
+
+// ── 成片复检：界面初始化 ─────────────────────────────────
+function initFinalUI() {
+  var round = bundle.round || 1;
+  var bar = $('finalbar');
+  if (bar) bar.hidden = false;
+  $('fbTag').textContent = '成片复检 · 第 ' + round + ' 版';
+  var bits = [];
+  if (bundle.finalSha) bits.push('版本 ' + String(bundle.finalSha).slice(0, 8));
+  if (bundle.finalDuration) bits.push('成片 ' + fmt(bundle.finalDuration));
+  if (bundle.verify && bundle.verify.ok) bits.push('一致性 ✓');
+  else if (bundle.verify && bundle.verify.ok === false) bits.push('一致性 ✗');
+  $('fbMeta').textContent = bits.join(' · ');
+  if (bundle.superseded) {
+    $('fbTag').textContent += '（已作废）';
+    if (bar) bar.classList.add('dirty');
+    toast('这一版已作废，请用群里最新链接', 4000);
+  }
+  $('btnDone').textContent = '再改一版';
+  // 发布按钮（2026-11-09）：替掉原来的「这版可以了」。
+  // 那个按钮只写一张没人读的纸条（approve_request.json），有了真发布就没有独立意义了；
+  // 点发布会顺带记一条「第 N 版已认可」，审计链不断。
+  var pb = $('btnPublish');
+  if (pb) {
+    pb.classList.add('show');
+    pb.addEventListener('click', requestPublish);
+    if (bundle.superseded) { pb.disabled = true; pb.textContent = '已作废'; }
+    else loadPublish();
+  }
+  // 进成片音源（不自动播放：iOS 必须手势触发）
+  enterMixWithSrc('final');
+  toast('这是第 ' + round + ' 版成片：可听、可改；改完点「再改一版」', 4200);
+}
+function markEditForRender() {
+  if (!FINAL_MODE || editSinceRender) return;
+  editSinceRender = true;
+  var bar = $('finalbar'); if (bar) bar.classList.add('dirty');
+  var w = $('fbWarn'); if (w) w.hidden = false;
+}
+// ── 发布（2026-11-09）────────────────────────────────────
+// 与「群里说一声发布」完全等价：页面只提交请求，本机 watcher 跑预检 → 交 Agent 发三平台。
+// 为什么不在页面直接发：发布要开本机浏览器、传 600MB、过平台登录态，只能在 Mac 上跑。
+var publishState = {};
+var publishPoll = null;
+
+function publishBusy() {
+  return !!(publishState.requested && !publishState.doneAt && !publishState.failed);
+}
+
+function publishLabel() {
+  if (publishState.failed) return '重新发布';
+  if (publishState.doneAt) return '已发布 ✓';
+  if (publishState.startedAt) return '发布中…';
+  if (publishState.requested) return '排队中…';
+  return '发布';
+}
+
+function paintPublish() {
+  var b = $('btnPublish');
+  if (!b) return;
+  if (bundle && bundle.superseded) return;   // 作废版本保持「已作废」，别被状态刷回去
+  b.textContent = publishLabel();
+  b.disabled = publishBusy();
+  paintDone();   // 发布中要把「再改一版」一起按住
+}
+
+/** 把发布状态画到按钮/状态条/进度条上；返回 true 表示还要继续轮询 */
+function applyPublishState(j) {
+  publishState = j || {};
+  paintPublish();
+  var title, why;
+  if (publishState.failed) {
+    title = publishState.failed === 'preflight' ? '发布前预检没通过'
+      : publishState.failed === 'aborted' ? '发布已手动停止'
+      : publishState.failed === 'timeout' ? '发布超时，本机没回音'
+      : publishState.failed === 'no-video' ? '发布包里没有成片'
+      : publishState.failed === 'no-workspace' ? '本机找不到这条的工作区'
+      : '发布没成功';
+    why = publishState.message || ('原因代码：' + publishState.failed);
+    setStatus(title + '——处理好再点「重新发布」', true);
+    setRenderBar('err', title + '：点这里看原因', null);
+    if (rwhyLast !== 'pub|' + publishState.failed + why) {
+      rwhyLast = 'pub|' + publishState.failed + why;
+      // 复用一个只读变量的坑：这里用的是失败原因浮层，标题自己换
+      showRenderWhy(title, why, '处理好后点「重新发布」；不想在页面发，回群里说一声也一样。');
+      toast('发布没成：' + title, 4000);
+    }
+    return false;
+  }
+  if (publishState.doneAt) {
+    var msg = publishState.message || '三个平台都处理完了';
+    setStatus('✅ 发布完成：' + msg);
+    setRenderBar('done', '✅ 发布完成：' + msg);
+    hideRenderWhy();
+    return false;
+  }
+  if (publishState.startedAt) {
+    var st = publishState.stage === 'preflight'
+      ? '正在做发布前预检…'
+      : '正在上传到三平台…（可以关掉页面，结果会发群里）';
+    setStatus(st);
+    setRenderBar('run', st, publishState.startedAt);
+    return true;
+  }
+  if (publishState.requested) {
+    setStatus('已提交发布，等本机接手…');
+    setRenderBar('run', '已提交发布，等本机接手…', publishState.requestedAt);
+    return true;
+  }
+  // 从来没点过发布：什么都别动。这里如果 hideRenderBar()，会把出片那条
+  // 「✅ 出片完成」一起抹掉（init 里 loadRender 先跑、loadPublish 后跑）。
+  return false;
+}
+
+function pollPublish() {
+  publishPoll = null;
+  api('/api/publish').then(function (j) {
+    if (applyPublishState(j)) publishPoll = setTimeout(pollPublish, 8000);
+  }).catch(function () {
+    publishPoll = setTimeout(pollPublish, 15000);
+  });
+}
+
+function loadPublish() {
+  api('/api/publish')
+    .then(function (j) { if (applyPublishState(j)) pollPublish(); })
+    .catch(function () { /* 老任务没有这个接口时静默 */ });
+}
+
+function requestPublish() {
+  if (publishBusy()) { toast('已经在发了，稍等', 2600); return; }
+  if (publishState.doneAt && !publishState.failed) { toast('这条已经发过了', 3000); return; }
+  var name = (bundle && (bundle.title || bundle.videoName)) || '这条成片';
+  var q = publishState.failed
+    ? '上次发布没成功：\n' + String(publishState.message || '').slice(0, 120) + '\n\n要现在重新发布吗？'
+    : '把「' + name + '」发到三个平台？\n\n'
+      + '· 抖音：填好标题/正文/标签，等你点发布\n'
+      + '· 小红书、视频号：存进草稿箱\n\n'
+      + '点「确定」本机马上开始，会先跑一遍发布前预检。';
+  if (!window.confirm(q)) return;
+
+  setStatus('正在提交发布…');
+  paintPublish();
+  // 顺带记一条「这一版认了」——原来是「这版可以了」按钮干的事，别丢这个审计痕迹
+  api('/api/approve', { method: 'POST', body: JSON.stringify({ note: 'page-publish' }) })
+    .catch(function () { /* 记录失败不影响发布 */ });
+
+  api('/api/publish', { method: 'POST', body: JSON.stringify({ rev: S.rev || 0 }) })
+    .then(function (j) {
+      if (j && j.already === 'done') toast('这条已经发过了', 3000);
+      else if (j && j.already === 'running') toast('已经在发了，稍等', 3000);
+      else if (j && j.retry) toast('已重新排产，本机马上开始', 4000);
+      else toast('已提交，本机马上开始发布', 3600);
+      return api('/api/publish');
+    })
+    .then(function (j) { if (applyPublishState(j)) pollPublish(); })
+    .catch(function (e) {
+      if (e && e.code === 409) {
+        setStatus('这一版已作废，别发了——用群里最新链接', true);
+        toast('这一版已作废，别发了', 4000);
+      } else {
+        setStatus('提交失败：' + (e && e.message), true);
+      }
+    });
+}
+
+function pbTick() {
+  var playing = au && !au.paused;
+  if (playing) {
+    curTime = au.currentTime;
+    if (mixMode) {   // 成片试听：mix 时间轴上无删除段，跳过跳段与波形跟随；
+      curTime = mixToSrc(au.currentTime);   // 播放框/字幕高亮显示映射回原片的位置（否则视觉落后实际内容数秒）
+      highlightCurrent();   // 逐帧驱动（timeupdate 4Hz 在高倍速下字幕框拖尾明显）
+      followTranscript();   // 成片试听也要字幕跟随（2026-11-01 回归修复：此分支提前 return 把跟随漏掉了）
+      updateRailHead();
+      requestAnimationFrame(pbTick);
+      return;
+    }
+    if (previewUntil != null && curTime >= previewUntil - 0.02) {
+      previewUntil = null;
+      au.pause();
+      toast('试听结束', 1200);
+    }
+    // 2026-11-08：≤2× 直接走跳段（改完下一帧生效，无需切音源）；
+    // 只有 2.5×/3× 时钟延迟被放大才交给拼接源。见 SKIP_MAX_RATE 注释。
+    if (skipOn && (au.playbackRate || 1) <= (MIX_AT_SPEED ? 1.05 : SKIP_MAX_RATE)
+        && !au.seeking && au.readyState >= 2) {
+      var t = curTime;
+      var r = pbHit(t);
+      var pre = false;
+      if (!r) {
+        // 预跳（2026-11-01 定稿）：对所有删除段在进入前就发起 seek（提前 preLead）。
+        // 短删除段会被安卓时钟报告延迟跨过——「播进段里才发现」必然晚，下一字先播
+        // 再被拉回 = 重播。发起即闭麦（静音包裹），删除段内容被静音跳过，落点在
+        // 段尾保护窗内，seeked 解除。预静音方案已废弃：报告时间一帧跳过删除段时
+        // seek 不触发、静音只能靠超时解除 = 吞掉整句（实测「第一笔抄在我男人」）。
+        var pcs = playbackCuts();
+        for (var pci = 0; pci < pcs.length; pci++) {
+          if (pcs[pci].start > t) {
+            // 预跳提前量随倍速放大：seek 延迟是真实时间，倍速下等量的
+            // 真实延迟对应更多音频时间，不放大就又会「播进段里才发现」。
+            var lead = (pcs[pci].preLead || 0.1) * Math.min(2.5, Math.max(1, au.playbackRate || 1));
+            if (t >= pcs[pci].start - lead) { r = pcs[pci]; pre = true; }
+            break;
+          }
+        }
+      }
+      // 短段（纯静音为主）不跳：落点必然紧贴下一字起音，倍速下解码器预缓冲
+      // 会把起音预放一次再正式播一次。数据层仍保留这段（pbSnap/波形要用），
+      // 这里只是放弃「发起 seek」这个动作。见 MIN_SKIP_CUT 注释。
+      if (r && (r.end - r.start) < MIN_SKIP_CUT) r = null;
+      if (r) {
+        var dur = (bundle && bundle.duration) || au.duration || 0;
+        // 落点放在「段尾之前 15ms」，不是段尾之后：
+        //   段尾通常是下一个字的起音，落到它后面会让解码器的帧边界预放把起音重放一遍
+        //   （"舒"被念两遍就是这么来的）。落在段内 15ms（本来就是静音/被删的字尾），
+        //   预放也只放出没人听的 15ms，下一个字从干净的起点开始。
+        // 落点保护窗 80ms（2026-10-31，原 15ms）：音频解码按块预解码（AAC 23ms/浏览器可到 90ms），
+        // 落点距下一保留语音起音 < 一个解码块时，块预放会把起音整块重放一遍
+        // （实测「现」字多播：0.3s 静音删除段 end 紧贴起音，15ms 窗不够）。
+        // 80ms 落在删除段（静音）更深处，预解码块只碰到静音。
+        // 保护窗随倍速放大：seek 延迟是真实时间，1.5× 下等量延迟对应 1.5 倍
+        // 音频时间，固定 0.12s 会被解码器预缓冲块吃掉 → 下一字起音重播一遍。
+        var guard = 0.12 * Math.min(2.5, Math.max(1, au.playbackRate || 1));
+        var to = Math.max(r.start + 0.005, Math.min(r.end - guard, dur));
+        // 落点细图修正（2026-11-01）：删除段尾部可能藏着被删词的实际语音
+        //（实测「晨」：词标仅 0.04s、实际音频延伸到段尾，与下一保留字间隙≈0）——
+        // 固定「段尾前 0.12s」的落点会落在人声里，播出被删内容的一小段。
+        // 用细图找删除段内（避开跨越段尾的下一字起音）最后一段语音的终点，
+        // 落点放在它之后 0.02s——停在被删语音和下一字之间的微静音里。
+        var fseg = (bundle.initial && bundle.initial.fineSpeechSegments) || null;
+        if (fseg && fseg.length) {
+          var lastSpEnd = -1;
+          for (var fi = 0; fi < fseg.length; fi++) {
+            var fs0 = fseg[fi];
+            if (fs0.start >= r.end - 0.005) break;
+            if (fs0.end > r.end - 0.005) continue;   // 跨越段尾的 = 下一字的起音，不算段内语音
+            if (fs0.end > r.end - 0.45 && fs0.end > lastSpEnd) lastSpEnd = fs0.end;
+          }
+          if (lastSpEnd > 0 && lastSpEnd < r.end - 0.03) {
+            to = Math.max(r.start + 0.005, Math.min(r.end - 0.005, lastSpEnd + 0.02));
+          }
+        }
+        // 预跳必须向前跳（落点在当前位置之后），否则放弃、退回跨段检测
+        if (pre && to <= t + 0.02) { r = null; }
+        if (r && Math.abs(to - lastSeekTarget) > 0.001) {   // 同一个目标只跳一次，否则会反复 seek 重放
+          lastSeekTarget = to;
+          pbSkipAcc += Math.max(0, to - t);
+          pbSelfSeek = true;
+          // 静音包裹 seek（2026-10-31 根因修复）：手机网络下 seek 有延迟（Range 加载往返），
+          // 延迟期间解码器继续播当前位置——删除段开头的内容（实测「等我」两个字）在这段
+          // 延迟里泄漏出去。seek 落地（seeked 事件）后立即恢复；400ms 兜底防事件不触发。
+          try {
+            au.muted = true;
+            var unMute = function () { au.muted = false; };
+            au.addEventListener('seeked', unMute, { once: true });
+            setTimeout(unMute, 3000);   // 兜底：blob 化后 seek 本地化（毫秒级），慢网络下也覆盖整个 seek 周期
+          } catch (e) {}
+          au.currentTime = to;
+          curTime = to;
+          pbTip();
+        }
+      } else {
+        lastSeekTarget = -1;   // 正常播放时清掉，下一段还能再跳
+      }
+    }
+    highlightCurrent();     // 逐帧驱动字幕框（2026-11-01：4Hz timeupdate 高倍速下拖尾）
+    followPlayhead();       // 放大状态下窗口跟着走（不在窗口里才重建，代价可忽略）
+    drawWaveFrame();        // 只重画播放头那一层
+    updateRailHead();       // 进度条同步移动
+    followTranscript();     // 字幕跟随滚动
+  }
+  requestAnimationFrame(pbTick);
+}
+
+// 调试钩子：自动化验证用（不影响页面行为）
+window.__pb = {
+  cuts: function () { return playbackCuts(); },
+  hit: pbHit, snap: pbSnap,
+  state: function () { return { skipOn: skipOn, t: au.currentTime, paused: au.paused, ready: au.readyState }; },
+  // 字幕跟随 / 点字定位（自动化回归用）
+  sel: function (i) { selectWord(i, true); },
+  selWord: function () { return selWord; },
+  curEl: function () { return lastCurEl ? lastCurEl.dataset.i : null; },
+  scrollWordToView: scrollWordToView,
+  // 波形 / 编辑相关（自动化回归用）
+  span: function () { return waveView.end - waveView.start; },
+  view: function () { return { start: waveView.start, end: waveView.end }; },
+  zoom: function (f) { zoomWave(f, curTime); },
+  regionCut: function (a, b) { applyRegionCut(a, b); },
+  selState: function () { return { selCut: selCut, selWord: selWord }; },
+  setSelCut: function (i) { selCut = i; selWord = null; renderWave(); renderActions(); },
+  opts: function () { return S.opts; },
+  counts: function () { return { selected: (S.finalSelected || []).length, manualCuts: (S.manualCuts || []).length, keptGaps: (S.keptGaps || []).length, edgeOverrides: (S.edgeOverrides || []).length, cuts: playbackCuts().length }; },
+  ranges: function () { return deleteRanges(); },
+  xOf: function (t) { return waveCv.getBoundingClientRect().left + waveX(t); },
+  headX: function () { return waveX(mixMode ? mixToSrc(au.currentTime) : au.currentTime); },
+  frames: function () { return waveFrames; },
+  follow: function () { followPlayhead(); return { start: waveView.start, end: waveView.end }; },
+  focus: function (t) { curTime = t; waveFocus(t); return { start: waveView.start, end: waveView.end }; },
+  followInfo: function () {
+    return { t: curTime, at: au.currentTime, span: waveSpan(), zoom: +waveZoomLevel().toFixed(2),
+             drag: !!waveDrag, start: waveView.start, end: waveView.end,
+             zoomed: !(waveZoomLevel() < 1.02) };
+  },
+  yOf: function () { return waveCv.getBoundingClientRect().top + 42; }
+};
+
+// ── 渲染：头部 ────────────────────────────────────────────
+function renderHead() {
+  $('title').textContent = bundle.title || bundle.videoName || JOB;
+  var q = bundle.queue || {};
+  var parts = [];
+  if (q.index) parts.push('第 ' + q.index + ' 条' + (q.total > 1 ? '（共 ' + q.total + ' 条）' : ''));
+  parts.push('全片 ' + fmt(bundle.duration));
+  parts.push(bundle.scriptSource === 'feishu' ? '文稿：飞书原文'
+    : bundle.scriptSource === 'local' ? '文稿：本地文案'
+    : '<span style="color:#b45309">文稿：仅语音识别 ⚠️</span>');
+  $('meta').innerHTML = (q.index ? '' : '') + parts.map(function (p) {
+    return '<span style="margin-right:8px">' + p + '</span>';
+  }).join('');
+  $('tTot').textContent = fmt(bundle.duration);
+
+  // 封面（渲染好的带标题封面）：点一下全屏看，确认是这条片
+  var fr = bundle.frames || {};
+  var covBtn = $('covBtn');
+  if (fr.cover) {
+    var cov = $('cov');
+    // coverVersion 是封面文件的 mtime：重做封面后 URL 跟着变，手机上不会继续用旧图
+    cov.src = BASE + '/frames/' + fr.cover + '?k=' + encodeURIComponent(K)
+      + (bundle.coverVersion ? '&v=' + bundle.coverVersion : '');
+    cov.hidden = false;
+    cov.onclick = function () { openCover(cov.src); };
+    // 图裂了（文件缺失/上传没带 frames）也要能改标题，别留一个点不动的破图
+    cov.onerror = function () {
+      cov.hidden = true;
+      if (covBtn) { covBtn.hidden = false; covBtn.onclick = function () { openCover(''); }; }
+    };
+    if (covBtn) covBtn.hidden = true;
+    // 链接带 #cover 就直接摊开封面（发给用户「改封面用这个链接」时省一步点击）
+    if (location.hash === '#cover') setTimeout(function () { openCover(cov.src); }, 60);
+  } else if (covBtn) {
+    // 2026-11-12：包里没封面图（源视频没找到等原因）也不能把改标题入口一起弄丢
+    covBtn.hidden = false;
+    covBtn.onclick = function () { openCover(''); };
+    if (location.hash === '#cover') setTimeout(function () { openCover(''); }, 60);
+  }
+  initCover();
+}
+
+// ── 渲染：逐字稿（按句分组）───────────────────────────────
+var PUNCT = /[，。！？；：、…—,\.!\?;:]/;
+
+function groupSentences() {
+  var groups = [], cur = [];
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i];
+    cur.push(i);
+    if (!w.isGap && PUNCT.test(w.text || '')) { groups.push(cur); cur = []; }
+    else if (w.isGap && (w.end - w.start) > 0.6) { groups.push(cur); cur = []; }
+  }
+  if (cur.length) groups.push(cur);
+  return groups;
+}
+
+function renderScript() {
+  var host = $('script');
+  var frag = document.createDocumentFragment();
+  var del = deletedSet();
+  var ranges = deleteRanges();   // 逐句渲染前算一次，供空白胶囊判「会切还是留」
+  groupSentences().forEach(function (idxs, si) {
+    var div = document.createElement('div');
+    div.className = 'sent';
+    var sn = document.createElement('span');
+    sn.className = 'sn';
+    sn.textContent = (si + 1);
+    div.appendChild(sn);
+    idxs.forEach(function (i) {
+      var w = words[i];
+      var sp = document.createElement('span');
+      if (w.isGap) {
+        // 空白：胶囊里写时长，状态看「实际会不会被切」（含被相邻删除段吞掉的情况）
+        var cut = del.has(i) || ranges.some(function (r) {
+          return Math.min(r.end, w.end) - Math.max(r.start, w.start) > 0.02;
+        });
+        sp.className = 'w gap ' + (cut ? 'cut' : 'keep');
+        sp.textContent = fmtGapDur(w.end - w.start);
+        sp.title = fmtFine(w.start) + ' – ' + fmtFine(w.end);
+        sp.dataset.i = String(i);
+        div.appendChild(sp);
+        return;
+      }
+      sp.className = 'w' + (del.has(i) ? ' del' : '');
+      var fixed = S.corrections && S.corrections[String(i)];
+      if (fixed !== undefined && fixed !== '') { sp.textContent = fixed; sp.classList.add('fixed'); }
+      else if (fixed === '') { sp.textContent = ''; }
+      else { sp.textContent = w.text || ''; }
+      sp.dataset.i = String(i);
+      div.appendChild(sp);
+    });
+    frag.appendChild(div);
+  });
+  host.innerHTML = '';
+  host.appendChild(frag);
+  renderSubtitleLines();   // 删词/改字后，成片字幕的分行预览同步更新
+}
+
+// ── 成片字幕分行预览 / 审核（2026-11-11 分行前置改造）──────────────
+// 断点存 S.lineBreaks：[[wordIdx,...], ...]，每行一组 words.json 原词下标。
+// 词下标不随删词变化，所以用户删句/改字后行内容实时变、断点不用重算；
+// 手动合并/拆分只改分组，出片端 apply_review 按这份分组原样分行（所见即所得）。
+var SUBLINE_MAX = 16;
+var subLineRows = [];
+var lineIndexOfWord = {};
+var lastActiveLine = -1;
+var sublineFolded = false;
+
+function cloneRows(rows) {
+  return (rows || []).map(function (r) {
+    return (Array.isArray(r) ? r : []).filter(function (x) { return Number.isInteger(x); }).slice();
+  }).filter(function (r) { return r.length; });
+}
+function bundleLineBreaks() {
+  var ini = (bundle && bundle.initial) || {};
+  if (Array.isArray(ini.subtitleLineBreaks) && ini.subtitleLineBreaks.length) return cloneRows(ini.subtitleLineBreaks);
+  return cloneRows((ini.subtitleCues || []).map(function (c) { return c && c.wordIdxs; }));
+}
+function initLineRows() {
+  subLineRows = (S && Array.isArray(S.lineBreaks) && S.lineBreaks.length)
+    ? cloneRows(S.lineBreaks) : bundleLineBreaks();
+}
+function renderSubtitleLines() {
+  var panel = $('sublinePanel');
+  if (!panel) return;
+  if (!bundle || !words.length) { panel.hidden = true; return; }
+  if (!subLineRows.length) initLineRows();
+  // 老审核包没有词下标绑定：宁可不显示，也不拿成片时间轴去瞎猜换行（两套坐标不一致）
+  if (!subLineRows.length) { panel.hidden = true; return; }
+  panel.hidden = false;
+  var del = deletedSet();
+  var host = $('slList'), frag = document.createDocumentFragment();
+  var empty = 0, over = 0, maxVisible = 0;
+  lineIndexOfWord = {};
+  subLineRows.forEach(function (row, ri) {
+    var div = document.createElement('div');
+    div.className = 'sl-row' + (ri === lastActiveLine ? ' on' : '');
+    div.dataset.li = String(ri);
+    var no = document.createElement('span');
+    no.className = 'sl-no'; no.textContent = String(ri + 1);
+    var tx = document.createElement('span'); tx.className = 'sl-text';
+    var visible = 0;
+    for (var k = 0; k < row.length; k++) {
+      var wi = row[k], w = words[wi];
+      if (!w || w.isGap) continue;
+      lineIndexOfWord[wi] = ri;
+      var ch = document.createElement('span');
+      ch.className = 'sl-ch' + (del.has(wi) ? ' del' : '');
+      var fix = S.corrections && S.corrections[String(wi)];
+      ch.textContent = (fix !== undefined ? fix : (w.text || '')) || '·';
+      ch.dataset.li = String(ri);
+      ch.dataset.pos = String(k);
+      tx.appendChild(ch);
+      if (!del.has(wi)) visible++;
+    }
+    if (!visible) { div.className += ' empty'; empty++; }
+    if (visible > SUBLINE_MAX) over++;
+    maxVisible = Math.max(maxVisible, visible);
+    var ops = document.createElement('span'); ops.className = 'sl-ops';
+    if (ri > 0) {
+      var bm = document.createElement('button');
+      bm.type = 'button'; bm.className = 'sl-op'; bm.textContent = '并入上一行';
+      bm.dataset.act = 'merge'; bm.dataset.li = String(ri);
+      ops.appendChild(bm);
+    }
+    if (row.length > 1) {
+      var bs = document.createElement('button');
+      bs.type = 'button'; bs.className = 'sl-op'; bs.textContent = '想断行？';
+      bs.dataset.act = 'hint'; bs.dataset.li = String(ri);
+      ops.appendChild(bs);
+    }
+    div.appendChild(no); div.appendChild(tx); div.appendChild(ops);
+    frag.appendChild(div);
+  });
+  host.innerHTML = '';
+  host.appendChild(frag);
+  host.classList.toggle('fold', sublineFolded);
+  $('slToggle').textContent = sublineFolded ? '展开' : '收起';
+  var info = (bundle.initial && bundle.initial.subtitleInfo) || {};
+  var srcTxt = info.lineBreakSource === 'page' ? '上一版你审过的分行'
+    : (info.lineBreakSource === 'agent' || info.lineBreakSource === 'agent+punct') ? 'AI 按语义分的'
+    : '按文案标点分的';
+  $('slCnt').textContent = subLineRows.length + ' 行 · ' + srcTxt;
+  var foot = '最长 ' + maxVisible + ' 字 / 建议 ≤' + SUBLINE_MAX + ' 字。';
+  if (over) foot += ' 有 ' + over + ' 行偏长，点那一行的字可断成两行。';
+  if (empty) foot += ' 有 ' + empty + ' 行整行被剪掉，出片时会自动跳过。';
+  $('slFoot').innerHTML = '<span class="' + (over ? 'sl-warn' : '') + '">' + foot + '</span>';
+}
+function commitLineRows(msg) {
+  S.lineBreaks = subLineRows.map(function (r) { return r.slice(); });
+  lastActiveLine = -1;
+  afterEdit();               // 统一后处理：重绘（含分行）+ 防抖保存
+  if (msg) toast(msg, 1800);
+}
+function splitLine(ri, pos) {
+  var row = subLineRows[ri];
+  if (!row || pos <= 0 || pos >= row.length) { toast('这已经是行头／行尾了', 1600); return; }
+  subLineRows.splice(ri, 1, row.slice(0, pos), row.slice(pos));
+  commitLineRows('已断成两行');
+}
+function mergeLine(ri) {
+  if (ri <= 0) return;
+  var merged = subLineRows[ri - 1].concat(subLineRows[ri]);
+  subLineRows.splice(ri - 1, 2, merged);
+  commitLineRows('已并成一行');
+}
+/** 播放时同步高亮当前字幕行：用源片坐标的词下标，初剪态/复检态都不会错位 */
+function highlightCurrentLine(found) {
+  if (found == null || !subLineRows.length) return;
+  var li = lineIndexOfWord[found];
+  if (li == null || li === lastActiveLine) return;
+  lastActiveLine = li;
+  var host = $('slList');
+  if (!host) return;
+  var rows = host.querySelectorAll('.sl-row');
+  for (var i = 0; i < rows.length; i++) rows[i].classList.toggle('on', i === li);
+  if (!sublineFolded && !au.paused) {
+    var el = rows[li];
+    if (el && el.scrollIntoView) {
+      var r = el.getBoundingClientRect(), hr = host.getBoundingClientRect();
+      if (r.top < hr.top || r.bottom > hr.bottom) el.scrollIntoView({ block: 'nearest' });
+    }
+  }
+}
+// 事件委托：列表内容每次重绘都换，绑在容器上不用反复绑定
+$('slList').addEventListener('click', function (e) {
+  var t = e.target;
+  if (!t || !t.dataset) return;
+  if (t.dataset.act) {
+    var ri = Number(t.dataset.li);
+    if (t.dataset.act === 'merge') mergeLine(ri);
+    else toast('点这一行里的某个字，就从那个字起断成两行', 2600);
+    return;
+  }
+  if (t.classList && t.classList.contains('sl-ch')) {
+    splitLine(Number(t.dataset.li), Number(t.dataset.pos));
+  }
+});
+$('slReset').addEventListener('click', function () {
+  if (!confirm('恢复到默认分行吗？你手动合并／拆过的会没。')) return;
+  subLineRows = bundleLineBreaks();
+  commitLineRows('已恢复默认分行');
+});
+$('slToggle').addEventListener('click', function () {
+  sublineFolded = !sublineFolded;
+  renderSubtitleLines();
+});
+
+/** 空白胶囊里的时长文案：0.6s / 1.2s */
+function fmtGapDur(d) {
+  return d.toFixed(1) + 's';
+}
+
+// ── 渲染：波形（支持缩放 / 长按拖一段剪掉 / 拖手柄调边界）──────────
+var waveCv = $('wave');
+var waveView = { start: 0, end: 0 };   // 可见时间窗（缩放用）
+var waveRegion = null;                 // 长按拖出的临时选区 {a,b}
+var waveDrag = null;                   // 进行中的拖拽状态
+var ptrs = {}, pinch0 = null, longTimer = null, down = null;   // 波形手势状态
+var followHoldUntil = 0;
+var lastTap = null;          // 波形双击检测   // 手指平移后短暂不自动跟随（否则会被立刻拽回播放头）
+
+/** 首次进入的默认视图：放大 37.6×，只显示当前播放位置附近几秒（不用每次手动放大） */
+function waveDefaultView() {
+  waveInit();
+  if (!bundle) return;
+  var dur = bundle.duration || 1;
+  var span = Math.max(2, Math.min(8, dur / 37.6));
+  var t = (S && S.lastPos) ? Math.min(S.lastPos, Math.max(0, dur - 0.1)) : 0;
+  var s0 = Math.max(0, Math.min(t - span / 2, Math.max(0, dur - span)));
+  waveView.start = s0;
+  waveView.end = s0 + span;
+  renderWave();
+}
+
+/** 跳到别处（点字/拖进度条）时，把波形窗口带过去 */
+function waveFocus(t) {
+  if (!bundle) return;
+  if (waveZoomLevel() < 1.02) return;
+  if (t >= waveView.start + 0.05 && t <= waveView.end - 0.05) return;
+  var span = waveSpan(), dur = bundle.duration;
+  var s0 = Math.max(0, Math.min(t - span / 2, Math.max(0, dur - span)));
+  waveView.start = s0; waveView.end = s0 + span;
+  renderWave();
+}
+
+function waveInit() {
+  if (!bundle) return;
+  if (!waveView.end) { waveView.start = 0; waveView.end = bundle.duration; }
+}
+function waveSpan() { return Math.max(0.2, waveView.end - waveView.start); }
+function waveW() { return waveCv.clientWidth || 320; }
+function waveX(t) { return (t - waveView.start) / waveSpan() * waveW(); }
+function waveTimeAt(clientX) {
+  var r = waveCv.getBoundingClientRect();
+  var ratio = (clientX - r.left) / Math.max(1, r.width);
+  return Math.max(0, Math.min(bundle.duration, waveView.start + ratio * waveSpan()));
+}
+function waveZoomLevel() { return (bundle.duration || 1) / waveSpan(); }
+
+/** 设置可见窗口（以 centerT 为中心，长度 want 秒），并夹在 [0, duration] 内 */
+function setWaveSpan(want, centerT) {
+  waveInit();
+  var dur = bundle.duration || 1;
+  var span = Math.max(1.5, Math.min(dur, want));
+  var c = (centerT === undefined || centerT === null || isNaN(centerT))
+    ? (waveView.start + waveView.end) / 2 : centerT;
+  if (c < waveView.start || c > waveView.end) c = (waveView.start + waveView.end) / 2;
+  var s0 = c - span / 2, e0 = c + span / 2;
+  if (s0 < 0) { s0 = 0; e0 = span; }
+  if (e0 > dur) { e0 = dur; s0 = Math.max(0, dur - span); }
+  if (Math.abs(s0 - waveView.start) < 1e-4 && Math.abs(e0 - waveView.end) < 1e-4) return;
+  waveView.start = s0; waveView.end = e0;
+  renderWave();
+}
+
+function zoomWave(factor, centerT) {
+  waveInit();
+  setWaveSpan(waveSpan() / factor, centerT === undefined ? curTime : centerT);
+}
+
+/** 放大后播放头跑到右侧 85% 就把窗口往前推，把它放回 15% 处（AI剪口播 同款策略）。
+ *  比「每次居中」少跳很多次：推进一次能跑很久，视觉上也更连贯。 */
+function followPlayhead() {
+  if (!bundle) return;
+  if (waveZoomLevel() < 1.02) return;          // 全片视图不用跟
+  if (waveDrag || pinch0) return;              // 正在拖刀/双指缩放时绝不自动跟
+  if (performance.now() < followHoldUntil) return;  // 刚手动平移过，先让它待着
+  var span = waveSpan(), dur = bundle.duration;
+  var hi = waveView.end - span * 0.15, lo = waveView.start + span * 0.05;
+  if (curTime <= hi && curTime >= lo) return;
+  var s0 = Math.max(0, Math.min(curTime - span * 0.15, Math.max(0, dur - span)));
+  if (Math.abs(s0 - waveView.start) < 0.04) return;
+  waveView.start = s0; waveView.end = s0 + span;
+  renderWave();
+}
+
+// 两层画法（跟 AI剪口播 一致）：静态层只重建一次，播放头每帧贴上去重画。
+// 这样 60fps 更新游标不用重画整条波形，手机上也不掉帧。
+var waveBuf = document.createElement('canvas');
+
+function renderWave() {
+  if (!bundle) return;      // 还没加载完就别画
+  waveInit();
+  var dpr = Math.min(window.devicePixelRatio || 1, 3);
+  var W = waveW(), H = 84;
+  if (waveCv.width !== Math.round(W * dpr) || waveCv.height !== Math.round(H * dpr)) {
+    waveCv.width = Math.round(W * dpr);
+    waveCv.height = Math.round(H * dpr);
+  }
+  waveBuf.width = waveCv.width;
+  waveBuf.height = waveCv.height;
+  var g = waveBuf.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+
+  var x = waveX, t0 = waveView.start, t1 = waveView.end;
+  var durAll = bundle.duration || 1;
+
+  // 静音带（灰绿）
+  g.fillStyle = 'rgba(47,143,78,.10)';
+  silence.forEach(function (sp) {
+    if (sp.end < t0 || sp.start > t1) return;
+    var a = Math.max(sp.start, t0), b = Math.min(sp.end, t1);
+    g.fillRect(x(a), 0, Math.max(1, x(b) - x(a)), H);
+  });
+
+  // 波形（按可见窗口取峰值——放大后同一段能看出更多起伏）
+  if (!peaks || !peaks.peaks || !peaks.peaks.length) {
+    g.fillStyle = '#dcd7cf';
+    g.fillRect(0, H / 2 - 1, W, 2);
+  } else {
+    var arr = peaks.peaks, n = arr.length, mid = H / 2;
+    for (var px = 0; px < W; px++) {
+      var ta = t0 + (px / W) * (t1 - t0);
+      var tb = t0 + ((px + 1) / W) * (t1 - t0);
+      var a2 = Math.floor(ta / durAll * n);
+      var b2 = Math.max(a2 + 1, Math.floor(tb / durAll * n));
+      var mx = 0;
+      for (var k = a2; k < b2 && k < n; k++) { if (arr[k] > mx) mx = arr[k]; }
+      var hh = Math.max(1, mx * (H * 0.92));
+      g.fillStyle = '#b9b3aa';
+      g.fillRect(px, mid - hh / 2, 1, hh);
+    }
+  }
+
+  // 用户明确要留的停顿（蓝）
+  (S.keptGaps || []).forEach(function (idx) {
+    var sp = silence[idx];
+    if (!sp || sp.end < t0 || sp.start > t1) return;
+    var k0 = x(Math.max(sp.start, t0)), k1 = x(Math.min(sp.end, t1));
+    g.fillStyle = 'rgba(31,111,235,.20)';
+    g.fillRect(k0, 0, Math.max(2, k1 - k0), H);
+    g.strokeStyle = 'rgba(31,111,235,.8)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(k0 + 0.5, 0); g.lineTo(k0 + 0.5, H);
+    g.moveTo(k1 - 0.5, 0); g.lineTo(k1 - 0.5, H);
+    g.stroke();
+  });
+
+  // 删除段（红）
+  var ranges = deleteRanges();
+  ranges.forEach(function (r, i) {
+    if (r.end < t0 || r.start > t1) return;
+    var x0 = x(Math.max(r.start, t0)), x1 = x(Math.min(r.end, t1));
+    g.fillStyle = (selCut === i) ? 'rgba(217,58,63,.42)' : 'rgba(217,58,63,.24)';
+    g.fillRect(x0, 0, Math.max(2, x1 - x0), H);
+    g.strokeStyle = (selCut === i) ? '#d93a3f' : 'rgba(217,58,63,.6)';
+    g.lineWidth = selCut === i ? 2 : 1;
+    g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, H); g.stroke();
+    g.beginPath(); g.moveTo(x1, 0); g.lineTo(x1, H); g.stroke();
+  });
+
+  // 选中段：两头画可拖手柄（拖它就能调边界，不用去点 ±5 帧）
+  if (selCut !== null && ranges[selCut]) {
+    var rr = ranges[selCut];
+    [rr.start, rr.end].forEach(function (tt) {
+      var hx = x(tt);
+      if (hx < -10 || hx > W + 10) return;
+      g.fillStyle = '#d93a3f';
+      g.fillRect(hx - 1.5, 0, 3, H);
+      g.beginPath(); g.arc(hx, H - 11, 6, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+    });
+  }
+
+  // 长按拖出的选区（琥珀）
+  if (waveRegion) {
+    var ra = Math.min(waveRegion.a, waveRegion.b), rb = Math.max(waveRegion.a, waveRegion.b);
+    var rx0 = x(Math.max(ra, t0)), rx1 = x(Math.min(rb, t1));
+    if (rx1 > rx0) {
+      g.fillStyle = 'rgba(183,121,31,.28)';
+      g.fillRect(rx0, 0, rx1 - rx0, H);
+      g.strokeStyle = '#b7791f'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(rx0, 0); g.lineTo(rx0, H); g.stroke();
+      g.beginPath(); g.moveTo(rx1, 0); g.lineTo(rx1, H); g.stroke();
+      g.fillStyle = '#b7791f';
+      g.font = '11px -apple-system, sans-serif';
+      g.fillText((rb - ra).toFixed(2) + 's', Math.min(rx0 + 4, W - 40), 13);
+    }
+  }
+
+  // 缩放倍率按钮状态 + 提示
+  var zl = waveZoomLevel();
+  $('btnZoomOut').disabled = zl <= 1.02;
+  $('btnZoomIn').disabled = zl >= (bundle.duration / 1.5) * 0.99;
+  var lead = zl > 1.02 ? (zl.toFixed(1) + '× · ') : '';
+  if (!peaks || !peaks.peaks || !peaks.peaks.length) {
+    $('waveHint').textContent = '波形没生成（不影响改稿），点这条灰条也能跳转';
+  } else if (selCut !== null) {
+    $('waveHint').textContent = lead + '拖红点调边界 · 点别处取消';
+  } else {
+    $('waveHint').textContent = lead + '长按剪 · 双击停顿切/留 · 双指缩放';
+  }
+
+  drawWaveFrame();          // 静态层建好，立刻贴上并画播放头
+}
+
+// 长按拖出来的一段 → 剪掉（能映射到字就删字，能映射到静音就切静音）
+function applyRegionCut(a, b) {
+  var lo = Math.min(a, b), hi = Math.max(a, b);
+  if (hi - lo < 0.08) { renderWave(); toast('按住拖一段再松手，短了点', 2200); return; }
+  var set = deletedSet(), nw = 0, ng = 0;
+  silence.forEach(function (sp, idx) {
+    if (Math.min(hi, sp.end) - Math.max(lo, sp.start) > 0.05) {
+      if ((S.manualCuts || []).indexOf(idx) < 0) {
+        S.manualCuts = (S.manualCuts || []).concat([idx]);
+      }
+      ng++;
+    }
+  });
+  words.forEach(function (w, i) {
+    if (w.isGap) return;
+    var mid = (w.start + w.end) / 2;
+    if (mid >= lo && mid <= hi) { set.add(i); nw++; }
+  });
+  S.finalSelected = Array.from(set).sort(function (x, y) { return x - y; });
+  afterEdit();
+  var msg = '已剪掉 ' + (hi - lo).toFixed(2) + 's';
+  if (nw) msg += '（' + nw + ' 字）';
+  if (ng) msg += '（含 ' + ng + ' 处停顿）';
+  toast(msg, 2600);
+}
+
+/** 每帧调用：贴静态层 + 只画播放头（1 次 drawImage + 2 个 fill，很便宜） */
+var waveFrames = 0;
+function drawWaveFrame() {
+  if (!bundle || !waveBuf.width) return;
+  waveFrames++;
+  var W = waveW(), H = 84;
+  var dpr = Math.min(window.devicePixelRatio || 1, 3);
+  var g = waveCv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, waveCv.width, waveCv.height);
+  g.drawImage(waveBuf, 0, 0);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  var t = au ? (mixMode ? mixToSrc(au.currentTime) : au.currentTime) : curTime;
+  if (t >= waveView.start - 0.2 && t <= waveView.end + 0.2) {
+    var hx = waveX(t);
+    g.fillStyle = '#1f6feb';
+    g.fillRect(hx - 0.75, 0, 1.5, H);
+    g.beginPath(); g.arc(hx, 4, 3.5, 0, Math.PI * 2); g.fill();
+  }
+}
+
+// ── 渲染：进度条 ──────────────────────────────────────────
+/** 只更新进度条上的游标/时间（每帧调，不重建剪掉段的小方块） */
+function updateRailHead() {
+  if (!bundle) return;
+  var dur = bundle.duration || 1;
+  var pct = (curTime / dur * 100);
+  $('railPlayed').style.width = pct + '%';
+  $('railKnob').style.left = 'calc(' + pct + '% - 1px)';
+  $('tCur').textContent = fmt(curTime);
+}
+
+function renderRail() {
+  var dur = bundle.duration || 1;
+  var host = $('railCuts');
+  host.innerHTML = '';
+  deleteRanges().forEach(function (r) {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:absolute;top:0;bottom:0;background:rgba(217,58,63,.35);left:' +
+      (r.start / dur * 100) + '%;width:' + Math.max(0.4, (r.end - r.start) / dur * 100) + '%';
+    host.appendChild(d);
+  });
+  updateRailHead();
+}
+
+// ── 渲染：底部操作条 ──────────────────────────────────────
+/** 清空底部操作栏时把常驻元素留下（出片进度条 + 「改好了」按钮） */
+/** 底部操作栏会换行（按钮多时两行），body 的留白要跟着长，否则最后几行字幕被挡住 */
+function syncBottomPad() {
+  var bar = $('actions');
+  if (!bar) return;
+  var h = Math.round(bar.getBoundingClientRect().height || 0);
+  document.body.style.paddingBottom = (h + 18) + 'px';
+}
+
+function clearActions(bar) {
+  var keep = [$('rbar'), $('actFixed')];
+  bar.innerHTML = '';
+  keep.forEach(function (el) { if (el) bar.appendChild(el); });
+}
+
+function renderActions() {
+  var bar = $('actions');
+  var btns = [];
+  var selSilence = null;
+
+  if (selWord !== null) {
+    var w = words[selWord];
+    var isDel = deletedSet().has(selWord);
+    if (w && w.isGap) {
+      btns.push({ l: isDel ? '恢复这段空白' : '剪掉这段空白', act: 'toggle', cls: isDel ? 'ok' : 'danger' });
+    } else {
+      btns.push({ l: '▶ 试听', act: 'preview' });
+      btns.push({ l: isDel ? '恢复这个字' : '删掉这个字', act: 'toggle', cls: isDel ? 'ok' : 'danger' });
+      btns.push({ l: '改错别字', act: 'fix' });
+      if (selWord > 0 && !words[selWord - 1].isGap) btns.push({ l: '连前面一起删', act: 'extendPrev' });
+      if (selWord < words.length - 1 && !words[selWord + 1].isGap) btns.push({ l: '连后面一起删', act: 'extendNext' });
+      if (isDel) btns.push({ l: '取消选择', act: 'clear' });
+    }
+  } else if (selCut !== null) {
+    var r = deleteRanges()[selCut];
+    if (r) {
+      btns.push({ l: '▶ 试听', act: 'preview' });
+      btns.push({ l: '−5 帧', act: 'edge', d: -5 });
+      btns.push({ l: '−1 帧', act: 'edge', d: -1 });
+      btns.push({ l: '＋1 帧', act: 'edge', d: 1 });
+      btns.push({ l: '＋5 帧', act: 'edge', d: 5 });
+      btns.push({ l: '重置该段边界', act: 'resetEdge', cls: 'wide' });
+      btns.push({ l: '取消选择', act: 'clear', cls: 'wide' });
+    }
+  } else {
+    var keeps = computeKeeps();
+    var total = keeps.reduce(function (a, k) { return a + (k.end - k.start); }, 0);
+    var head = document.createElement('div');
+    head.className = 'lbl';
+    head.textContent = calcError
+      ? ('切割预览出错：' + calcError + '（改动仍会保存，回群里说一声让 agent 看日志）')
+      : ('当前成片 ' + fmt(total) + '，共 ' + deleteRanges().length + ' 处剪掉。点字改稿，点波形调切点。');
+    clearActions(bar);
+    bar.appendChild(head);
+    if ($('actFixed')) bar.appendChild($('actFixed'));
+    syncBottomPad();
+    return;
+  }
+
+  clearActions(bar);
+  var lbl = document.createElement('div');
+  lbl.className = 'lbl';
+  if (selWord !== null) {
+    var w2 = words[selWord];
+    lbl.textContent = '选中：' + (w2.isGap ? '一段空白' : '「' + (w2.text || '') + '」') + ' @ ' + fmt(w2.start);
+  } else if (selCut !== null) {
+    var rr = deleteRanges()[selCut];
+    lbl.textContent = '选中剪掉段：' + fmtFine(rr.start) + ' → ' + fmtFine(rr.end) + '（长 ' + fmtFine(rr.end - rr.start) + '）';
+  }
+  bar.appendChild(lbl);
+
+  btns.forEach(function (b) {
+    var el = document.createElement('button');
+    el.textContent = b.l;
+    if (b.cls) el.className = b.cls;
+    el.addEventListener('click', function () { action(b); });
+    bar.appendChild(el);
+  });
+  if ($('actFixed')) bar.appendChild($('actFixed'));   // 底栏整组常驻：出片左、播放右（拇指区）
+  syncBottomPad();
+}
+
+// ── 渲染：停顿面板 ────────────────────────────────────────
+// 波形上整片 233s 只占三百来像素，单条静音带常常只有 1~5px，手指点不中。
+// 所以「切 / 留」不做在画布热区上，改成一个逐条列表：点行跳过去听，行内两个按钮改处置。
+function fmtAt(t) {
+  var mm = Math.floor(t / 60), ss = t - mm * 60;
+  return mm + ':' + (ss < 10 ? '0' : '') + ss.toFixed(1);
+}
+
+function renderPauses() {
+  var btn = $('btnPauses');
+  var marks = (S.manualCuts || []).length + (S.keptGaps || []).length;
+  if (btn) {
+    btn.textContent = marks ? ('停顿 ·' + marks) : '停顿';
+    btn.classList.toggle('on', pausesOpen);
+  }
+  if (!pausesOpen) return;
+
+  var list = $('paList');
+  var keeps = computeKeeps();
+  var ranges = deleteRanges();
+  var all = [];
+  for (var i = 0; i < silence.length; i++) {
+    var sp = silence[i];
+    if (!sp) continue;
+    var d = sp.end - sp.start;
+    if (d < PAUSE_MIN) continue;
+    var mk = markOf(i);
+    var inDel = ranges.some(function (r) {
+      return Math.min(r.end, sp.end) - Math.max(r.start, sp.start) > 0.02;
+    });
+    var inKeep = keeps.some(function (k) {
+      return sp.start >= k.start - 0.01 && sp.end <= k.end + 0.01;
+    });
+    all.push({ i: i, sp: sp, d: d, mark: mk, inDel: inDel, inKeep: inKeep });
+  }
+  // 删得多的片子里，绝大多数停顿都在删除段里，「切」按了也没意义。
+  // 默认全列（让人看到 AI 把气口切到哪了），可切到「只看能改的」。
+  var items = onlyActionable
+    ? all.filter(function (x) { return x.mark !== 'auto' || !x.inDel; })
+    : all;
+  var fbtn = $('paFilter');
+  if (fbtn) fbtn.classList.toggle('on', onlyActionable);
+  $('paCnt').textContent = onlyActionable
+    ? (items.length + '/' + all.length + ' 处')
+    : (all.length + ' 处');
+
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">' + (onlyActionable && all.length
+      ? '这条的 ' + all.length + ' 处停顿都夹在删掉的字里，没有能单独调的'
+      : '这条没有 ' + PAUSE_MIN + ' 秒以上的停顿') + '</div>';
+    return;
+  }
+
+  var frag = document.createDocumentFragment();
+  items.forEach(function (it) {
+    var mark = it.mark;
+    var inDel = it.inDel;
+    var inKeep = it.inKeep;
+    var eff = mark === 'cut' ? 'cut' : (mark === 'keep' ? 'keep' : ((inDel || !inKeep) ? 'cut' : 'keep'));
+    // 文案分三种来源，别让用户以为「切」按钮坏了：
+    //   随删字切掉 = 这几个字被删了，夹在中间的停顿必然跟着走，点「切」没意义
+    //   自动切掉   = 算法把这段长静音当换气切了，点「留」能救回来
+    //   自动留着   = 现在会留在成片里，点「切」能去掉
+    var label;
+    if (mark === 'cut') label = '你切的';
+    else if (mark === 'keep') label = inDel ? '留着（但在删的字里，仍会切）' : '你留的';
+    else if (inDel) label = '随删字切掉了';
+    else label = inKeep ? '自动留着' : '自动切掉';
+    var cutNoop = (mark !== 'cut' && inDel);
+
+    var row = document.createElement('div');
+    row.className = 'pa';
+    row.dataset.t = String(it.sp.start);   // 供「打开面板定位到当前播放位置」
+
+    var tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = fmtAt(it.sp.start);
+    var du = document.createElement('span'); du.className = 'du'; du.textContent = it.d.toFixed(1) + 's';
+    var st = document.createElement('span'); st.className = 'st ' + eff; st.textContent = label;
+
+    var act = document.createElement('span'); act.className = 'act';
+    var bc = document.createElement('button');
+    bc.textContent = '切';
+    if (mark === 'cut') bc.className = 'on';
+    if (cutNoop) { bc.disabled = true; bc.style.opacity = '.38'; }
+    bc.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (cutNoop) return;
+      setMark(it.i, mark === 'cut' ? 'auto' : 'cut');
+      afterEdit();
+    });
+    var bk = document.createElement('button');
+    bk.textContent = '留';
+    if (mark === 'keep') bk.className = 'on keep';
+    bk.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var gi = gapWordOfSilence(it.i);
+      var s = deletedSet();
+      if (mark === 'keep') {
+        // 取消「留」= 回到 AI 初剪的判断（把那处停顿重新纳入删除集），
+        // 只清 keptGaps 会让它停在「不在删除集也不标记」的模糊态，成片里静音仍然留着
+        setMark(it.i, 'auto');
+        if (gi >= 0) s.add(gi);
+      } else {
+        setMark(it.i, 'keep');
+        // 只写 keptGaps 不够：那只是让算法别二次切，前后删除段仍会把它连起来吞掉。
+        // 真正生效要把它对应的 gap 词从删除集里摘出来（wordDeleteRuns 会在此断开）。
+        if (gi >= 0) s.delete(gi);
+      }
+      S.finalSelected = Array.from(s).sort(function (a, b) { return a - b; });
+      afterEdit();
+    });
+    act.appendChild(bc);
+    act.appendChild(bk);
+
+    row.appendChild(tm);
+    row.appendChild(du);
+    row.appendChild(st);
+    row.appendChild(act);
+    row.addEventListener('click', function () {
+      var pauseT = Math.min(bundle.duration, it.sp.start + 0.01);
+      au.currentTime = mixMapT(pauseT);
+      curTime = pauseT;                  // 原片坐标
+      renderWave(); renderRail(); renderActions();
+      setStatus('已跳到 ' + fmt(it.sp.start) + '，按 ▶ 听一下');
+    });
+    frag.appendChild(row);
+  });
+  list.innerHTML = '';
+  list.appendChild(frag);
+}
+
+function renderPad() {
+  var f = function (v) { return Math.round(v * FPS); };
+  $('vPadStart').textContent = f(S.opts.padStart) + ' 帧';
+  $('vPadEnd').textContent = f(S.opts.padEnd) + ' 帧';
+  var th = (S.opts.minKeepSilence != null) ? S.opts.minKeepSilence : 0.3;
+  $('vTh').textContent = '≥ ' + th.toFixed(1) + 's 才剪';
+  $('btnFollow').textContent = '字幕跟随：' + (S.opts.autoScroll === 0 ? '关' : '开');
+}
+
+function renderAll() {
+  pbCache = null;   // 改动后成片区间变了，重建补集
+  renderHead();
+  renderScript();
+  renderWave();
+  renderRail();
+  renderActions();
+  renderPauses();
+  renderPad();
+}
+
+// ── 操作 ──────────────────────────────────────────────────
+function action(b) {
+  if (!b) return;
+  switch (b.act) {
+    case 'preview': previewSelection(); break;
+    case 'toggle': toggleWord(selWord); break;
+    case 'fix': openFix(selWord); break;
+    case 'extendPrev': addRange(selWord - 1, selWord); break;
+    case 'extendNext': addRange(selWord + 1, selWord); break;
+    case 'clear': selWord = null; selCut = null; renderAll(); break;
+    case 'edge': shiftEdge(b.d); break;
+    case 'resetEdge': resetEdge(); break;
+  }
+}
+
+function toggleWord(i) {
+  if (i === null || i === undefined) return;
+  var set = deletedSet();
+  if (set.has(i)) set.delete(i); else set.add(i);
+  S.finalSelected = Array.from(set).sort(function (a, b) { return a - b; });
+  afterEdit();
+}
+
+function addRange(from, to) {
+  var set = deletedSet();
+  var a = Math.min(from, to), b = Math.max(from, to);
+  // 语义以起点词当前状态为准（2026-10-30）：已划掉 → 整片恢复（取消删除）；未划 → 整片删除。
+  // 之前只会 add——拖过已划掉的区域毫无反应，用户没法用拖选批量恢复。
+  var remove = set.has(a);
+  for (var i = a; i <= b; i++) {
+    if (remove) set.delete(i); else set.add(i);
+  }
+  S.finalSelected = Array.from(set).sort(function (x, y) { return x - y; });
+  afterEdit();
+}
+
+function shiftEdge(deltaFrames) {
+  if (selCut === null) return;
+  var ranges = deleteRanges();
+  var r = ranges[selCut];
+  if (!r) return;
+  var d = deltaFrames / FPS;
+  // 同时把起点和终点各推 d（整体平移），保持段长不变；这是「这刀切早了/晚了」的直觉
+  var start = Math.max(0, Math.min(bundle.duration - 0.02, r.start + d));
+  var end = Math.max(start + 0.02, Math.min(bundle.duration, r.end + d));
+  upsertOverride(r.origCenter, start, end);
+  afterEdit();
+}
+
+function upsertOverride(center, start, end) {
+  var list = (S.edgeOverrides || []).filter(function (o) { return Math.abs(o.origCenter - center) > 0.5; });
+  list.push({ origCenter: +center.toFixed(3), start: +start.toFixed(3), end: +end.toFixed(3) });
+  S.edgeOverrides = list;
+}
+
+function resetEdge() {
+  if (selCut === null) return;
+  var r = deleteRanges()[selCut];
+  if (!r) return;
+  S.edgeOverrides = (S.edgeOverrides || []).filter(function (o) { return Math.abs(o.origCenter - r.origCenter) > 0.5; });
+  toast('这段边界已还原');
+  afterEdit();
+}
+
+/** 任何改动的统一后处理：重算 → 重绘 → 防抖保存 */
+// ── 撤销/重做（AI剪口播 有 pushUndo，我们这边之前完全裸奔）──
+var undoStack = [], redoStack = [], preState = null;
+
+function stateSnap() {
+  return {
+    finalSelected: (S.finalSelected || []).slice(),
+    manualCuts: (S.manualCuts || []).slice(),
+    keptGaps: (S.keptGaps || []).slice(),
+    edgeOverrides: (S.edgeOverrides || []).slice(),
+    corrections: Object.assign({}, S.corrections || {}),
+    opts: Object.assign({}, S.opts || {}),
+    // 2026-11-11：合并/拆分行也要能撤销
+    lineBreaks: cloneRows((S.lineBreaks && S.lineBreaks.length) ? S.lineBreaks : subLineRows)
+  };
+}
+
+function applySnap(sn) {
+  if (!sn) return;
+  S.finalSelected = sn.finalSelected.slice();
+  S.manualCuts = sn.manualCuts.slice();
+  S.keptGaps = sn.keptGaps.slice();
+  S.edgeOverrides = sn.edgeOverrides.slice();
+  S.corrections = Object.assign({}, sn.corrections);
+  S.opts = Object.assign({}, sn.opts);
+  S.lineBreaks = (sn.lineBreaks && sn.lineBreaks.length) ? cloneRows(sn.lineBreaks) : bundleLineBreaks();
+  subLineRows = S.lineBreaks.map(function (r) { return r.slice(); });
+  lastActiveLine = -1;
+  pbCache = null;
+  selWord = null; selCut = null;
+  renderAll();
+  preState = stateSnap();
+  dirty = true;
+  scheduleSave();
+}
+
+function undo() {
+  if (!undoStack.length) { toast('没有可撤销的改动了', 2000); return; }
+  redoStack.push(stateSnap());
+  applySnap(undoStack.pop());
+  toast('已撤销（还能连续撤）', 1800);
+}
+
+function redo() {
+  if (!redoStack.length) { toast('没有可重做的改动了', 2000); return; }
+  undoStack.push(stateSnap());
+  applySnap(redoStack.pop());
+  toast('已重做', 1600);
+}
+
+// ── 倍速快听（mixMode）编辑后自动重建拼接源（2026-11-08 实测 bug）──
+// 症状：1.5× 会自动切到「听成片」，那段 WAV 是按【进入时】的 keeps 静态拼好的；
+// 之后用户划掉重复句，finalSelected/字幕都变了，正在播的音频还是旧的，
+// 于是「删掉的句子还在播」。afterEdit 原来只清 pbCache（mixMode 下根本不用
+// 跳段），完全没碰音源。这里在编辑后按新剪辑重新拼接并换源。
+var mixRebuildTimer = null, mixRebuilding = false;
+function scheduleMixRebuild(targetT) {
+  if (!mixMode || FINAL_MODE) return;
+  clearTimeout(mixRebuildTimer);
+  mixRebuildTimer = setTimeout(function () { rebuildMixNow(targetT); }, 450);
+}
+function rebuildMixNow(targetT) {
+  if (!mixMode || FINAL_MODE || mixRebuilding) return;
+  mixRebuilding = true;
+  buildMix(function (url) {
+    mixRebuilding = false;
+    if (!url) { toast('改动已保存，但快听音频重建失败；点一下「听成片」再进来', 3200); return; }
+    // 落点用刚编辑的那个字（原片坐标）→ 换源后正好从改动处接着听
+    swapAudioSrc(url, srcToMix(targetT || 0), function () {
+      curTime = mixToSrc(au.currentTime);
+      if (renderRail) renderRail();
+      if (renderWave) renderWave();
+      toast('已按新剪辑重建快听音频', 1800);
+    });
+  });
+}
+
+function afterEdit() {
+  // pbCache 还是旧的（对应正在播的那份拼接音频），此刻取值才是正确的原片坐标
+  var editT = (selWord !== null && words[selWord]) ? words[selWord].start
+            : (mixMode && !FINAL_MODE ? mixToSrc(au.currentTime) : 0);
+  dirty = true;
+  markEditForRender();   // 成片复检模式：标「有没出片的修改」
+  if (preState) {
+    undoStack.push(preState);
+    if (undoStack.length > 40) undoStack.shift();
+    redoStack.length = 0;
+  }
+  pbCache = null;   // ← 关键：删/恢复字之后成片区间变了，必须重建补集，否则播放还按老剪辑点跳
+  curTime = mixMode ? mixToSrc(au.currentTime) : au.currentTime;
+  // mixMode 下光清 pbCache 没用（跳段在倍速时本就禁用），必须重建静态拼接源
+  if (mixMode && !FINAL_MODE) scheduleMixRebuild(editT);
+  renderScript(); renderWave(); renderRail(); renderActions(); renderPauses();
+  setStatus('改动待保存…');
+  scheduleSave();
+  preState = stateSnap();   // 这份就是下一次改动的「改动前」
+}
+
+// ── 保存 ──────────────────────────────────────────────────
+function payload() {
+  return {
+    rev: S.rev,
+    finalSelected: S.finalSelected,
+    keptGaps: S.keptGaps,
+    manualCuts: S.manualCuts,
+    edgeOverrides: S.edgeOverrides,
+    opts: S.opts,
+    corrections: S.corrections,
+    finalCuts: computeKeeps(),
+    // 2026-11-11：页面审过的字幕分行，出片端据此原样换行。
+    // 老包没有词下标时传空数组，服务端会沿用上次的值（不会把断句清空）。
+    lineBreaks: ((S.lineBreaks && S.lineBreaks.length) ? S.lineBreaks
+      : (subLineRows.length ? subLineRows : bundleLineBreaks()))
+      .map(function (r) { return r.slice(); }),
+    lastPos: +(au.currentTime || curTime || 0).toFixed(1),
+    coverTitle: S.coverTitle || '',
+    bgm: S.bgm || '',
+    done: !!S.done
+  };
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, SAVE_DEBOUNCE);
+}
+
+function saveNow() {
+  if (saving) { scheduleSave(); return; }
+  saving = true;
+  var body = payload();
+  return api('/api/state', { method: 'POST', body: JSON.stringify(body) })
+    .then(function (r) {
+      S.rev = r.rev;
+      S.updatedAt = r.updatedAt;
+      dirty = false;
+      setStatus('改动已自动保存 · ' + new Date(r.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
+    })
+    .catch(function (e) {
+      if (e.code === 409 && e.body && e.body.state) {
+        adoptState(e.body.state);
+        toast('另一台设备改过，已同步最新状态');
+        setStatus('已同步到最新');
+        renderAll();
+      } else if (e.code === 404) {
+        setStatus('这条已经归档了，找 agent 重发链接', true);
+      } else {
+        setStatus('没存上，我重试', true);
+      }
+    })
+    .then(function () { saving = false; });
+}
+
+// ── 出片：页面直接触发回灌渲染 ────────────────────────────
+// 页面在云上、管线在本机 NAT 后面，服务器没反向通道，所以是「提交请求 + 轮询进度」：
+//   POST /api/render → 服务器写 render_request.json
+//   本机 review_watcher.js 轮询 /api/pending 接手跑 apply_review.js → 回报 doneAt
+var renderPollTimer = null;
+var renderState = {};
+
+function renderLabel() {
+  // 顺序有讲究：failed 必须排在 doneAt 前面。门禁打回时成片其实已经出了
+  // （doneAt 有值、index.complete 也是 true），只剩「不发货」这一步；
+  // 先判完成就会显示「已出片 ✓」，用户以为能用了，其实复检链接根本没用。
+  if (renderState.failed) return '重新出片';
+  if (renderState.complete || renderState.doneAt) return '已出片 ✓';
+  if (renderState.startedAt) return '出片中…';
+  if (renderState.requested) return '排队中…';
+  // 复检页的主按钮语义是「按我改的再出一版」，不能被这里的默认文案盖掉
+  return FINAL_MODE ? '再改一版' : '改好了，出片';
+}
+
+function paintDone() {
+  var b = $('btnDone');
+  b.textContent = renderLabel();
+  // 发布正在跑的时候不许再来一版：会在上传中途把成片换掉
+  b.disabled = !!(renderState.requested && !renderState.doneAt && !renderState.failed)
+    || publishBusy();
+}
+
+// ── 出片进度条：让用户一眼看出「云端收到了 / 本机开始剪了 / 剪完了」──
+var rbarTick = null;
+var rbarSince = null;          // 当前阶段起始时间（用于秒级计时）
+var rbarStartedOnce = false;   // 是否已经提示过「本机开始剪」
+
+function fmtElapsed(ms) {
+  var s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return s + ' 秒';
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function setRenderBar(kind, txt, since) {
+  var bar = $('rbar');
+  if (!bar) return;
+  bar.hidden = false;
+  bar.className = kind || 'run';
+  $('rbarTxt').textContent = txt;
+  rbarSince = since || null;
+  tickRenderBar();
+  if (rbarTick) clearInterval(rbarTick);
+  if (kind === 'run' && rbarSince) rbarTick = setInterval(tickRenderBar, 1000);
+}
+
+function tickRenderBar() {
+  var el = $('rbarTime');
+  if (!el) return;
+  if (!rbarSince) { el.textContent = ''; return; }
+  var t = new Date(rbarSince).getTime();
+  if (!t) { el.textContent = ''; return; }
+  el.textContent = fmtElapsed(Date.now() - t);
+}
+
+function hideRenderBar() {
+  var bar = $('rbar');
+  if (bar) bar.hidden = true;
+  if (rbarTick) { clearInterval(rbarTick); rbarTick = null; }
+  rbarSince = null;
+}
+
+// ── 打回原因浮层（2026-11-09）──────────────────────────────
+// 以前只有底部条一行字：滚到页面中间时看不见，关掉页面再进来也没了。
+// 现在失败原因自动弹出一次；关掉后点红色进度条还能再打开。
+var rwhyLast = null;      // 上一次自动弹过的失败特征，同一条失败不反复弹
+
+function showRenderWhy(title, body, tip) {
+  $('rwhyTitle').textContent = title || '出片被打回';
+  $('rwhyBody').textContent = body || '（服务端没给原因，回群里说一声）';
+  $('rwhyTip').textContent = tip || '改好之后点「重新出片」，本机会再剪一遍。';
+  $('rwhy').hidden = false;
+}
+function hideRenderWhy() { $('rwhy').hidden = true; }
+
+var FAILTXT = {
+  qc_gate: '出片没通过交付前体检',
+  'no-ledger': '本机台账里没有这条',
+  'no-workspace': '找不到这条的工作区',
+  'no-video': '找不到源视频',
+};
+
+/** 把服务端渲染状态画到按钮/状态条/进度条上；返回 true 表示还要继续轮询 */
+function applyRenderState(j) {
+  renderState = j || {};
+  paintDone();
+
+  // ① 先判失败：成功后被打回（如 QC 门禁）时 doneAt/complete 都是真的，
+  //    但那版不能发，显示「出片完成」等于骗人。
+  if (renderState.failed) {
+    var head = FAILTXT[renderState.failed] || '出片没成功';
+    var why = renderState.message || ('原因代码：' + renderState.failed);
+    setStatus(head + '——看底部红条里的原因，点「重新出片」可重试', true);
+    setRenderBar('err', head + '：点这里看原因', null);
+    var sig = renderState.failed + '|' + why;
+    if (rwhyLast !== sig) {
+      rwhyLast = sig;
+      showRenderWhy(head, why, '修好（或确认无误）后点「重新出片」，本机会再剪一遍。');
+      if (rbarStartedOnce) rbarStartedOnce = false;
+      toast('出片被打回：' + head, 4000);
+    }
+    return false;   // 不再轮询：等服务端下次被重新排产
+  }
+
+  if (renderState.complete || renderState.doneAt) {
+    // 存疑删除等「已出片但还要人看一眼」的情况也会写 message，别再吞掉了
+    var note = renderState.message ? '（' + renderState.message + '）' : '';
+    setStatus('✅ 出片完成' + note + '，去剪映验收');
+    setRenderBar('done', '✅ 出片完成' + note + '，去剪映验收');
+    hideRenderWhy();
+    return false;
+  }
+  hideRenderWhy();
+  if (renderState.startedAt) {
+    setStatus('本机已开始剪，正在出片…（可以关掉页面）');
+    if (!rbarStartedOnce) {
+      rbarStartedOnce = true;
+      toast('本机收到啦，开始剪了', 3400);
+    }
+    setRenderBar('run', '本机已开始剪，正在出片…（可以关掉页面，出完发到群里）', renderState.startedAt);
+    return true;
+  }
+  if (renderState.requested) {
+    // 提交成功但本机还没接手：把「云端已收到」和「等了多久」都说清楚
+    var waited = renderState.requestedAt ? (Date.now() - new Date(renderState.requestedAt).getTime()) : 0;
+    if (waited > 90000) {
+      setStatus('本机还没接手（watcher 可能没在跑）', true);
+      setRenderBar('err', '⚠️ 云端已收到，但本机 90 秒没接手——检查 Mac 上的 watcher 是否在跑（或回群里说一声）', renderState.requestedAt);
+    } else {
+      setStatus('云端已收到，等本机接手…');
+      setRenderBar('run', '云端已收到，等本机接手…', renderState.requestedAt);
+    }
+    return true;
+  }
+  hideRenderBar();
+  return false;
+}
+
+function pollRender() {
+  renderPollTimer = null;
+  api('/api/render').then(function (j) {
+    if (applyRenderState(j)) renderPollTimer = setTimeout(pollRender, 8000);
+  }).catch(function () {
+    renderPollTimer = setTimeout(pollRender, 15000);
+  });
+}
+
+function requestRender() {
+  setStatus('正在提交…');
+  api('/api/render', { method: 'POST', body: JSON.stringify({ rev: S.rev || 0 }) })
+    .then(function (j) {
+      if (j && j.already === 'done') toast('这条已经出过片了', 3000);
+      else if (j && j.already === 'running') toast('已经在出片了，稍等', 3000);
+      else if (j && j.retry) { hideRenderWhy(); toast('已重新排产，本机会再剪一遍', 4000); }
+      else toast('已提交，本机会自动接手出片', 3600);
+      // 重排后如果又因为同一个原因被打回，原因必须再弹一次（否则去重会把它吞掉）
+      rwhyLast = null;
+      return api('/api/render');
+    })
+    .then(function (j) { if (applyRenderState(j)) pollRender(); })
+    .catch(function () { setStatus('提交失败，回群里说一声也行', true); });
+}
+
+/** 打开页面时先看一眼：这条是不是已经在出片 / 已经出完了 */
+function loadRender() {
+  api('/api/render')
+    .then(function (j) { if (applyRenderState(j)) pollRender(); })
+    .catch(function () { /* 老数据没有这个接口时静默 */ });
+}
+
+/** 页面隐藏/切走时用 sendBeacon 兜底（锁屏、切微信、来电都会走到这里） */
+function beaconSave() {
+  try {
+    var body = payload();
+    body.rev = S.rev;
+    var url = BASE + '/api/beacon?k=' + encodeURIComponent(K);
+    var blob = new Blob([JSON.stringify(body)], { type: 'application/json' });
+    if (navigator.sendBeacon) navigator.sendBeacon(url, blob);
+  } catch (e) { /* 兜底失败也不阻塞 */ }
+}
+
+function adoptState(st) {
+  S = {
+    rev: st.rev || 0,
+    finalSelected: Array.isArray(st.finalSelected) ? st.finalSelected.slice() : [],
+    keptGaps: Array.isArray(st.keptGaps) ? st.keptGaps.slice() : [],
+    manualCuts: Array.isArray(st.manualCuts) ? st.manualCuts.slice() : [],
+    edgeOverrides: Array.isArray(st.edgeOverrides) ? st.edgeOverrides.slice() : [],    opts: {
+      padStart: (st.opts && st.opts.padStart) || PAD_DEFAULT,
+      padEnd: (st.opts && st.opts.padEnd) || PAD_DEFAULT
+    },
+    corrections: st.corrections || {},
+    lastPos: st.lastPos || 0,
+    coverTitle: st.coverTitle || '',
+    // 配乐（2026-11-09）：state.bgm 是曲库 id；老任务没有这个字段，退回 bundle 里打包时随机挑的那首
+    bgm: st.bgm || ((bundle && bundle.bgm && bundle.bgm.selected) || ''),
+    // 2026-11-11：服务器保存过的页面定版分行优先；老任务没有该字段就用 bundle 里的初始分行
+    lineBreaks: (st.lineBreaks && st.lineBreaks.length) ? cloneRows(st.lineBreaks) : bundleLineBreaks(),
+    done: !!st.done
+  };
+  subLineRows = S.lineBreaks.map(function (r) { return r.slice(); });
+  lastActiveLine = -1;
+  curTime = S.lastPos || 0;
+  // Agent 边界审查种子（2026-10-31）：bundle.initial.edgeOverrides（AI 边界审查产物）
+  // 合并进 S.edgeOverrides——state 已有的（用户手动拉的）优先，按段中心 ±0.5s 去重
+  try {
+    var seedEo = (bundle.initial && bundle.initial.edgeOverrides) || [];
+    for (var sei = 0; sei < seedEo.length; sei++) {
+      var seo = seedEo[sei];
+      var dup = (S.edgeOverrides || []).some(function (x) { return Math.abs((x.origCenter || 0) - seo.origCenter) < 0.5; });
+      if (!dup) S.edgeOverrides.push(seo);
+    }
+  } catch (eSeed) {}
+}
+
+// ── 错别字更正弹窗 ────────────────────────────────────────
+var fixIdx = null;
+var fixOpenedAt = 0;   // 2026-11-11：打开时间。长按松手后浏览器会补发一次 click，
+                       // 弹窗刚显示时那个 click 正好落在「改好了」上 → 弹窗一闪就关、字没改成。
+                       // 350ms 内的按钮点击一律忽略（真手点不可能这么快）。
+function openFix(i) {
+  if (i === null) return;
+  fixIdx = i;
+  fixOpenedAt = performance.now();
+  var cur = S.corrections[String(i)];
+  $('dlgHint').textContent = '原识别：「' + (words[i].text || '') + '」（改完会同步到字幕）';
+  $('dlgInput').value = (cur !== undefined ? cur : (words[i].text || ''));
+  $('mask').classList.add('show');
+  $('dlg').classList.add('show');
+  setTimeout(function () { $('dlgInput').focus(); $('dlgInput').select(); }, 60);
+}
+function closeFix() {
+  $('mask').classList.remove('show');
+  $('dlg').classList.remove('show');
+  fixIdx = null;
+}
+function applyFix(v) {
+  if (fixIdx === null) return;
+  S.corrections[String(fixIdx)] = v;
+  afterEdit();
+  closeFix();
+}
+
+// ── 交互绑定 ──────────────────────────────────────────────
+function bind() {
+  // 播放
+  $('btnPlay').addEventListener('click', function () {
+    if (au.paused) {
+      au.play().then(function () {
+        $('btnPlay').textContent = '❚❚';
+        $('btnPlay').classList.remove('locked');
+      }).catch(function () { toast('点一下没播放，再点一次'); });
+    } else {
+      au.pause();
+      $('btnPlay').textContent = '▶';
+    }
+  });
+  document.querySelectorAll('[data-seek]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var fromT = mixMode ? mixToSrc(au.currentTime) : au.currentTime;
+      var wantT = pbSnap(Math.max(0, Math.min(bundle.duration, fromT + parseFloat(b.dataset.seek))));
+      au.currentTime = mixMapT(wantT);
+      curTime = wantT;                  // 原片坐标
+      waveFocus(curTime); drawWaveFrame(); updateRailHead();
+    });
+  });
+  // 速度档（2026-11-01）：上限拉到 3x——审核可以快速过、听到问题再退回细听；
+  // 0.75 慢听保留在末位。选择存 localStorage，刷新/换源后保持（play 事件兜底重套）。
+  var speeds = [1, 1.5, 2, 2.5, 3, 1.25, 0.75], si = 0;
+  try {
+    var savedSpeed = parseFloat(localStorage.getItem('koubo_speed'));
+    var si0 = speeds.indexOf(savedSpeed);
+    if (si0 >= 0) si = si0;
+  } catch (eSp) {}
+  var speedSwitching = false;
+  // 只管「速率」这一件事——换源后浏览器会把 playbackRate 重置成 1，
+  // 所以 play 事件只需要重套速率，绝不能再跑换源逻辑（2026-11-03 拆分）。
+  function applyRate() {
+    var r = speeds[si];
+    au.defaultPlaybackRate = r;
+    au.playbackRate = r;
+    $('btnSpeed').textContent = (r === 1 ? '1.0×' : r + '×');
+  }
+  // 只在「用户按了倍速按钮」时调用
+  function applySpeed() {
+    applyRate();
+    // 成片复检页的音源恒为真实成片（final.mp3），本来就含删除后的结果，
+    // 不需要也绝不能因为倍速去换源——换了等于把成片偷偷换回原片。
+    // 拼接源单一模式下同理：音频本身就是剪好的，倍速只改 playbackRate，
+    // 不再有任何换源动作（2026-11-09）。
+    if (FINAL_MODE || USE_MIX_DEFAULT) return;
+    var r = speeds[si];
+    if (speedSwitching) return;
+    // 2026-11-08：≤2× 不再自动切音源。倍速只是 playbackRate，
+    // 跳段法本身照常工作，编辑改完下一帧就能听到，无需「点一次切换」。
+    var needMix = r > (MIX_AT_SPEED ? 1 : SKIP_MAX_RATE);
+    if (needMix && skipOn && !mixMode) {
+      // 仅 2.5×/3×：时钟延迟被放大，跳段会重播，才回退到拼接源。
+      speedSwitching = true;
+      mixEnter(function (ok) {
+        speedSwitching = false;
+        if (ok) toast(r + '× 极速：已切拼接源（删掉的内容不再播出）', 2400);
+      }, true);
+    } else if (!needMix && mixMode && mixBySpeed) {
+      // 从高倍速降回 ≤2×：自动退回编辑播放；只退「倍速带进来的」那一次，
+      // 你自己点「听成片」进去的不动。
+      speedSwitching = true;
+      mixExit();
+      speedSwitching = false;
+      toast('回到编辑播放：改动即时生效', 1600);
+    }
+  }
+  $('btnSpeed').addEventListener('click', function () {
+    si = (si + 1) % speeds.length;
+    applySpeed();
+    try { localStorage.setItem('koubo_speed', String(speeds[si])); } catch (eSp2) {}
+  });
+  au.addEventListener('play', applyRate);   // 换 src 后浏览器会重置倍速，起播时重套速率
+  applySpeed();
+  // 播放跟随剪辑：按钮切换 + 帧循环 + 起播/跳转时吸附
+  paintSkipBtn();
+  requestAnimationFrame(pbTick);
+  $('btnUndo').addEventListener('click', undo);
+  document.addEventListener('keydown', function (e) {
+    if (!(e.metaKey || e.ctrlKey)) return;
+    var k = (e.key || '').toLowerCase();
+    if (k !== 'z') return;
+    e.preventDefault();
+    if (e.shiftKey) redo(); else undo();
+  });
+
+  $('btnSkip').addEventListener('click', function () {
+    skipOn = !skipOn;
+    localStorage.setItem('koubo.skipOn', skipOn ? '1' : '0');
+    paintSkipBtn();
+    pbSkipAcc = 0;
+    toast(skipOn ? '已开启：划掉的内容播放时会跳过' : '已关闭：可以听原声（删除线仍保留）', 2600);
+  });
+  au.addEventListener('play', function () {
+    pinCur = { i: null, until: 0 };   // 开始播了，蓝框交回播放头跟随（手动选中的「钉住」只用于暂停时改字）
+    // 从被剪区间里点播放：先跳到区间末尾，免得一开口就是已经删掉的话。
+    // 2026-11-10 根因修复「暂停 → 点字 → 点播放，蓝框跑回前面 / 从前面开始播」：
+    //   mixMode（拼接源 / 成片复检）下 au.currentTime 是【成片时间轴】坐标，音频本身
+    //   已经按 keeps 剪好，根本没有「被剪区间」可吸附。旧代码却仍拿【原片轴】的
+    //   pbSnap() 去吸附，再用 mixMapT() 把结果当成片时间重映射一次 —— 等于把拼接
+    //   坐标当成原片时间又压缩一遍，一点播放就倒退几十秒，字幕蓝框跟着跳回前面的字。
+    //   为什么只有暂停时复现：播放中点字不触发 play 事件，所以一直是对的；倍速 >2×
+    //   会自动切进 mixMode，于是「感觉跟倍速有关」。
+    if (mixMode || !skipOn) return;
+    var t = pbSnap(au.currentTime);           // 非 mix 模式：au.currentTime 本就是原片坐标
+    if (Math.abs(t - au.currentTime) > 0.02) { au.currentTime = t; curTime = t; }
+  });
+  // 注意：这里故意不做「seeked 后自动吸附」。手动跳转（点字/拖进度条/±5秒）都已经
+  // 显式调过 pbSnap 了，这里再吸一次会在边界附近多触发一次 seek，听感就是重复/卡顿。
+  au.addEventListener('seeked', function () { pbSelfSeek = false; });
+  au.addEventListener('timeupdate', function () {
+    curTime = mixMode ? mixToSrc(au.currentTime) : au.currentTime;
+    followPlayhead();
+    drawWaveFrame();           // 游标位置（暂停时拖动也需要即时跟手）
+    updateRailHead();
+    highlightCurrent();
+  });
+  au.addEventListener('ended', function () { $('btnPlay').textContent = '▶'; });
+
+  // 逐字稿：点词跳转 + 选中；长按 → 拖过要删的字（松手生效）；长按不动松手 = 改错别字
+  var script = $('script'), lp = null, moved = false, swipe = null;
+
+  function wordElFromPoint(x, y) {
+    var el = document.elementFromPoint(x, y);
+    while (el && el !== document.body) {
+      if (el.classList && el.classList.contains('w') && el.dataset && el.dataset.i !== undefined) return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function paintSwipe(a, b) {
+    var lo = Math.min(a, b), hi = Math.max(a, b);
+    Array.prototype.forEach.call(script.querySelectorAll('.w'), function (el) {
+      var k = parseInt(el.dataset.i, 10);
+      el.classList.toggle('swipe', !isNaN(k) && k >= lo && k <= hi);
+    });
+  }
+  function clearSwipe() {
+    Array.prototype.forEach.call(script.querySelectorAll('.w'), function (el) { el.classList.remove('swipe'); });
+  }
+
+  script.addEventListener('touchstart', function (ev) {
+    autoScrollPauseUntil = performance.now() + 2500;   // 用户在划字幕，别抢滚动
+    if (ev.touches.length > 1) { if (lp) { clearTimeout(lp); lp = null; } return; }
+    var t = ev.target.closest('.w');
+    if (!t) return;
+    moved = false; swipe = null;
+    var cell = t;
+    lp = setTimeout(function () {
+      lp = null;
+      var i = parseInt(cell.dataset.i, 10);
+      if (!words[i] || words[i].isGap) return;      // 空白胶囊不走刷选
+      swipe = { a: i, b: i, touched: false };
+      paintSwipe(i, i);
+      if (navigator.vibrate) navigator.vibrate(10);
+      setStatus('拖过要删的字，松手生效（不拖＝改错别字）');
+    }, 420);
+  }, { passive: true });
+
+  script.addEventListener('touchmove', function (ev) {
+    if (swipe) {
+      ev.preventDefault();                           // 刷选中：别让页面跟着滚
+      autoScrollPauseUntil = performance.now() + 2500;   // 拖动中持续防抢（可能超过 touchstart 的窗口）
+      var p = ev.touches[0];
+      var el = wordElFromPoint(p.clientX, p.clientY);
+      if (el) {
+        var k = parseInt(el.dataset.i, 10);
+        if (!isNaN(k) && k !== swipe.b) { swipe.b = k; swipe.touched = true; paintSwipe(swipe.a, swipe.b); }
+      }
+      return;
+    }
+    moved = true;
+    if (lp) { clearTimeout(lp); lp = null; }
+  }, { passive: false });
+
+  script.addEventListener('touchend', function (ev) {
+    if (lp) { clearTimeout(lp); lp = null; }
+    if (swipe) {
+      var a = swipe.a, b = swipe.b, touched = swipe.touched;
+      swipe = null; clearSwipe();
+      setStatus('改动待保存…');
+      if (!touched && a === b) { openFix(a); return; }   // 长按没拖 → 改错别字
+      addRange(a, b);
+      toast('已删 ' + (Math.abs(b - a) + 1) + ' 个字', 2400);
+      return;
+    }
+    if (moved) return;
+    var t = ev.target.closest('.w');
+    if (!t) return;
+    ev.preventDefault();
+    var i = parseInt(t.dataset.i, 10);
+    if (words[i] && words[i].isGap) toggleGap(i);
+    else selectWord(i, true);
+  });
+
+  // 桌面/调试用
+  script.addEventListener('click', function (ev) {
+    if ('ontouchstart' in window) return;
+    var t = ev.target.closest('.w');
+    if (!t) return;
+    var i = parseInt(t.dataset.i, 10);
+    if (words[i] && words[i].isGap) toggleGap(i);
+    else selectWord(i, true);
+  });
+
+  // ── 波形交互 ─────────────────────────────────────────────
+  // 轻点 = 跳转（点在红块上则选中它调边界）
+  // 长按 350ms 后拖动 = 拖出一段，松手即剪掉
+  // 拖选中段两端的红点 = 调这段的切点边界
+  // 双指 = 缩放
+  // 状态变量在 IIFE 顶部声明（followPlayhead 每帧也要读 pinch0 / waveDrag）
+
+  function handleHit(clientX) {
+    if (selCut === null) return null;
+    var r = deleteRanges()[selCut];
+    if (!r) return null;
+    var rect = waveCv.getBoundingClientRect();
+    var px = clientX - rect.left;
+    if (Math.abs(px - waveX(r.start)) <= 10) return { edge: 'start', r: r };
+    if (Math.abs(px - waveX(r.end)) <= 10) return { edge: 'end', r: r };
+    return null;
+  }
+
+  waveCv.addEventListener('pointerdown', function (ev) {
+    try { waveCv.setPointerCapture(ev.pointerId); } catch (e) {}
+    ptrs[ev.pointerId] = ev.clientX;
+    var n = Object.keys(ptrs).length;
+    if (n === 2) {                        // 双指：进入缩放
+      if (longTimer) { clearTimeout(longTimer); longTimer = null; }
+      down = null; waveDrag = null;
+      var xs = Object.keys(ptrs).map(function (k) { return ptrs[k]; });
+      pinch0 = { d: Math.abs(xs[0] - xs[1]), span: waveSpan(),
+                 c: waveTimeAt((xs[0] + xs[1]) / 2) };
+      return;
+    }
+    if (n > 2) return;
+
+    // 这是双击的第二次按下：让给「切/留」切换，别抓红点（窄段中心也在红点半径内）
+    var secondTap = lastTap && (performance.now() - lastTap.t < 350) && Math.abs(ev.clientX - lastTap.x) < 24;
+    var hh = secondTap ? null : handleHit(ev.clientX);
+    if (hh) {                             // 抓到边界手柄：直接拖
+      waveDrag = { mode: 'handle', edge: hh.edge, r: hh.r,
+                   s0: hh.r.start, e0: hh.r.end };
+      down = null; longTimer = null;
+      return;
+    }
+
+    down = { x: ev.clientX, y: ev.clientY, t: waveTimeAt(ev.clientX), moved: false,
+             vs0: waveView.start, span0: waveSpan(), told: false };
+    longTimer = setTimeout(function () {   // 长按：进入拖选
+      longTimer = null;
+      if (!down || down.moved) return;
+      waveDrag = { mode: 'region', a: down.t, b: down.t };
+      waveRegion = { a: down.t, b: down.t };
+      renderWave();
+      if (navigator.vibrate) navigator.vibrate(12);
+      setStatus('拖过要剪掉的那一段，松手生效');
+    }, 350);
+  });
+
+  waveCv.addEventListener('pointermove', function (ev) {
+    if (ptrs[ev.pointerId] !== undefined) ptrs[ev.pointerId] = ev.clientX;
+
+    if (pinch0 && Object.keys(ptrs).length === 2) {   // 双指缩放
+      var xs = Object.keys(ptrs).map(function (k) { return ptrs[k]; });
+      var d = Math.abs(xs[0] - xs[1]);
+      if (d > 12 && pinch0.d > 12) setWaveSpan(pinch0.span * (pinch0.d / d), pinch0.c);
+      return;
+    }
+
+    if (down && !down.moved &&
+        (Math.abs(ev.clientX - down.x) > 8 || Math.abs(ev.clientY - down.y) > 8)) {
+      down.moved = true;
+      if (longTimer) { clearTimeout(longTimer); longTimer = null; }   // 动了就不再算长按
+    }
+
+    // 单指拖动 = 左右平移视图（AI剪口播 同款手感：手指往左拖→看后面）
+    if (down && down.moved && !waveDrag) {
+      if (waveZoomLevel() > 1.02) {
+        var span = down.span0, W = waveW(), dur2 = bundle.duration;
+        var shift = -(ev.clientX - down.x) / Math.max(1, W) * span;
+        var s0 = Math.max(0, Math.min(down.vs0 + shift, Math.max(0, dur2 - span)));
+        if (Math.abs(s0 - waveView.start) > 1e-4) {
+          waveView.start = s0; waveView.end = s0 + span;
+          renderWave();
+          followHoldUntil = performance.now() + 1500;   // 别让自动跟随立刻抢回去
+        }
+        return;
+      }
+      // 没放大时拖不动，提示一次怎么放大
+      if (!down.told && Math.abs(ev.clientX - down.x) > 30) {
+        down.told = true;
+        toast('先点 ＋ 或双指放大，就能左右拖着看', 2600);
+      }
+      return;
+    }
+
+    if (!waveDrag) return;
+    if (waveDrag.mode === 'region') {
+      waveDrag.b = waveTimeAt(ev.clientX);
+      waveRegion = { a: waveDrag.a, b: waveDrag.b };
+      renderWave();
+    } else if (waveDrag.mode === 'handle') {
+      var t = waveTimeAt(ev.clientX);
+      if (waveDrag.edge === 'start') waveDrag.s0 = Math.max(0, Math.min(t, waveDrag.e0 - 0.02));
+      else waveDrag.e0 = Math.min(bundle.duration, Math.max(t, waveDrag.s0 + 0.02));
+      upsertOverride(waveDrag.r.origCenter, waveDrag.s0, waveDrag.e0);   // 实时预览
+      selCut = null;
+      var idx = -1, all = deleteRanges();
+      all.forEach(function (r, k) {
+        if (Math.abs((r.start + r.end) / 2 - (waveDrag.s0 + waveDrag.e0) / 2) < 0.2) idx = k;
+      });
+      if (idx >= 0) selCut = idx;
+      renderWave();
+    }
+  });
+
+  function wavePointerEnd(ev) {
+    delete ptrs[ev.pointerId];
+    if (Object.keys(ptrs).length < 2) pinch0 = null;
+    if (longTimer) { clearTimeout(longTimer); longTimer = null; }
+
+    if (waveDrag && waveDrag.mode === 'region') {
+      var a = waveDrag.a, b = waveDrag.b;
+      waveDrag = null; waveRegion = null;
+      applyRegionCut(a, b);
+      return;
+    }
+    if (waveDrag && waveDrag.mode === 'handle') {
+      waveDrag = null;
+      afterEdit();                        // 落盘 + 重绘
+      toast('切点已调整');
+      return;
+    }
+    if (down && !down.moved) {            // 轻点
+      var t = down.t, hit = null;
+      // 双击（350ms 内、位置接近）＝ 切换该处停顿的 切/留
+      var nowMs = performance.now();
+      if (lastTap && nowMs - lastTap.t < 350 && Math.abs(down.x - lastTap.x) < 24) {
+        lastTap = null;
+        var gi = silenceIndexAt(t);
+        if (gi >= 0) {
+          var mark = markOf(gi);
+          setMark(gi, mark === 'cut' ? 'keep' : 'cut');
+          afterEdit();
+          toast(mark === 'cut' ? '这段停顿改为「留着」' : '这段停顿改为「剪掉」', 2200);
+        } else {
+          toast('双击的位置不是停顿段', 2000);
+        }
+        down = null;
+        return;
+      }
+      lastTap = { t: nowMs, x: down.x };
+      deleteRanges().forEach(function (r, k) { if (t >= r.start && t <= r.end) hit = k; });
+      if (hit !== null) {
+        selCut = hit; selWord = null;
+        renderWave(); renderActions();
+        toast('选中这段：拖两端红点调边界');
+      } else {
+        selCut = null;
+        var waveT = pbSnap(t);
+        au.currentTime = mixMapT(waveT);
+        curTime = waveT;              // 原片坐标
+        renderWave(); renderRail(); renderActions();
+      }
+    }
+    down = null;
+  }
+  waveCv.addEventListener('pointerup', wavePointerEnd);
+  waveCv.addEventListener('pointercancel', function (ev) {
+    delete ptrs[ev.pointerId];
+    if (longTimer) { clearTimeout(longTimer); longTimer = null; }
+    down = null; waveDrag = null; waveRegion = null;
+    renderWave();
+  });
+
+  // 缩放按钮
+  $('btnZoomIn').addEventListener('click', function () { zoomWave(2, curTime); });
+  $('btnZoomOut').addEventListener('click', function () { zoomWave(0.5, curTime); });
+
+  // 进度条点按
+  $('rail').addEventListener('click', function (ev) {
+    var rect = $('rail').getBoundingClientRect();
+    var t = (ev.clientX - rect.left) / rect.width * bundle.duration;
+    previewUntil = null;
+    var railT = pbSnap(Math.max(0, Math.min(bundle.duration, t)));
+    au.currentTime = mixMapT(railT);  // 旧代码漏了 mixMapT：成片模式下拖进度条会跳错位置
+    curTime = railT;                  // 原片坐标
+    waveFocus(curTime); drawWaveFrame(); updateRailHead();
+  });
+
+  // 顶部
+  $('btnPad').addEventListener('click', function () { $('pad').classList.toggle('show'); });
+  $('paFilter').addEventListener('click', function () {
+    onlyActionable = !onlyActionable;
+    renderPauses();
+  });
+  $('btnPauses').addEventListener('click', function () {
+    pausesOpen = !pausesOpen;
+    $('pauses').classList.toggle('show', pausesOpen);
+    if (pausesOpen) {
+      $('pauses').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      renderPauses();
+      // 85 条停顿挤在一个小窗里，手动翻很难找。直接定位到「当前听到的地方」，
+      // 用户听到哪段别扭，点开面板就在眼前。
+      var rows = $('paList').querySelectorAll('.pa');
+      var hit = null;
+      for (var i = 0; i < rows.length; i++) {
+        if (parseFloat(rows[i].dataset.t) + 0.4 >= curTime) { hit = rows[i]; break; }
+      }
+      if (hit) hit.scrollIntoView({ block: 'center' });
+    } else {
+      renderPauses();
+    }
+  });
+  $('btnDone').addEventListener('click', function () {
+    if (renderState.requested && !renderState.doneAt && !renderState.failed) {
+      toast('已经在出片了，稍等', 2600);
+      return;
+    }
+    S.done = true;
+    // 先存再提交：否则本机拿到的是上一次的 rev
+    Promise.resolve(saveNow()).then(requestRender).catch(requestRender);
+  });
+  $('btnReset').addEventListener('click', function () {
+    if (!confirm('要恢复到 AI 预选的样子吗？你改过的都会没。')) return;
+    S.finalSelected = (bundle.initial.deletedWordIdx || []).concat(bundle.initial.deletedSentenceIdx || []).sort(function (a, b) { return a - b; });   // 词删除+停顿删除合并（2026-10-30 修复：只恢复词会丢全部停顿删除）
+    S.keptGaps = []; S.manualCuts = []; S.corrections = {};
+    // 分行也一起回到默认（她手动合并／拆过的行不能留到「恢复预选」之后）
+    S.lineBreaks = bundleLineBreaks();
+    subLineRows = S.lineBreaks.map(function (r) { return r.slice(); });
+    lastActiveLine = -1;
+    // edgeOverrides 保留（2026-10-31）：这些是针对 ASR 词戳漂移的人工边界修正
+    //（实测「等我躺」「操」都是拉边界修的），换一套预选它们依然成立——
+    // 按 origCenter ±0.5s 就近匹配，删段中心微漂不会失配。清掉会让用户反复重拉。
+    // S.edgeOverrides 不动;
+    var prev = S.opts || {};
+    S.opts = {
+      padStart: (bundle.initial.cutOpts && bundle.initial.cutOpts.padStart) || PAD_DEFAULT,
+      padEnd: (bundle.initial.cutOpts && bundle.initial.cutOpts.padEnd) || PAD_DEFAULT,
+      minKeepSilence: (prev.minKeepSilence != null) ? prev.minKeepSilence : 0.3,
+      autoScroll: (prev.autoScroll === 0) ? 0 : 1
+    };
+    applyGapThreshold();     // 阈值照常生效
+    selWord = selCut = null;
+    afterEdit();
+    toast('已恢复 AI 预选');
+  });
+  $('btnRetry').addEventListener('click', function () { saveNow(); });
+  // 只有点空白背景才关；点图/输入框不关（不然一碰就弹回去，没法改字）
+  $('cview').addEventListener('click', function (e) { if (e.target === this) closeCover(); });
+
+  // 打回原因浮层：关掉记住，红色进度条可再点开（2026-11-09）
+  $('rwhyX').addEventListener('click', hideRenderWhy);
+  $('rwhyOk').addEventListener('click', hideRenderWhy);
+  $('rbar').addEventListener('click', function () {
+    if (!renderState.failed) return;
+    showRenderWhy(
+      FAILTXT[renderState.failed] || '出片没成功',
+      renderState.message || ('原因代码：' + renderState.failed),
+      '修好（或确认无误）后点「重新出片」，本机会再剪一遍。'
+    );
+  });
+
+  // 余量 ±
+  document.querySelectorAll('[data-pad]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.dataset.pad, d = parseInt(b.dataset.d, 10) / FPS;
+      var v = Math.max(0, Math.min(1, (S.opts[k] || 0) + d));
+      S.opts[k] = +v.toFixed(4);
+      afterEdit();
+    });
+  });
+
+  // 停顿阈值：0.3s 以下的纯停顿保留（0.2s 剪了反而容易出问题）
+  function setThreshold(d) {
+    var v = Math.max(0.1, Math.min(1.0, ((S.opts.minKeepSilence != null) ? S.opts.minKeepSilence : 0.3) + d));
+    S.opts.minKeepSilence = +v.toFixed(2);
+    applyGapThreshold();
+    afterEdit();
+    toast('停顿阈值 ' + S.opts.minKeepSilence.toFixed(1) + 's：短于它的停顿保留', 2400);
+  }
+  $('btnThDown').addEventListener('click', function () { setThreshold(-0.1); });
+  $('btnThUp').addEventListener('click', function () { setThreshold(0.1); });
+
+  // 字幕跟随开关
+  $('btnFollow').addEventListener('click', function () {
+    S.opts.autoScroll = (S.opts.autoScroll === 0) ? 1 : 0;
+    renderPad();
+    scheduleSave();
+    toast(S.opts.autoScroll === 0 ? '字幕跟随已关' : '字幕跟随已开', 1800);
+  });
+
+  // 弹窗
+  $('mask').addEventListener('click', function () {
+    // 长按松手后浏览器补发的 click 会落在刚显示的遮罩上（实测 11ms 后），
+    // 直接把改字框关掉——这是「长按改字没反应 / 一闪就没」的根因。
+    if (performance.now() - fixOpenedAt < 350) return;
+    closeFix();
+  });
+  // 长按松手后浏览器补发的合成 click 会落在刚弹出的按钮上：350ms 内一律不认
+  $('dlgCancel').addEventListener('click', function () {
+    if (performance.now() - fixOpenedAt < 350) return;
+    closeFix();
+  });
+  $('dlgClear').addEventListener('click', function () {
+    if (performance.now() - fixOpenedAt < 350) return;
+    $('dlgInput').value = '';
+  });
+  $('dlgOk').addEventListener('click', function () {
+    if (performance.now() - fixOpenedAt < 350) return;
+    applyFix($('dlgInput').value.trim());
+  });
+  $('dlgInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') applyFix($('dlgInput').value.trim()); });
+
+  // 兜底保存
+  document.addEventListener('visibilitychange', function () { if (document.hidden) beaconSave(); });
+  window.addEventListener('pagehide', beaconSave);
+  window.addEventListener('resize', function () { if (bundle) renderWave(); });
+
+  // 引导
+  function closeGuide() {
+    $('guide').classList.remove('show');
+    try { localStorage.setItem('koubo-guide-v1', '1'); } catch (e) { }
+  }
+  $('guideOk').addEventListener('click', closeGuide);
+  // 2026-11-24：小屏上说明可能比屏幕高，底部按钮滚不到，右上角 ✕ 是保命出口
+  if ($('guideClose')) $('guideClose').addEventListener('click', closeGuide);
+}
+
+function selectWord(i, seek) {
+  selWord = i; selCut = null;
+  // 钉住蓝框：她点的是这个字，就让它 1.5s 内一直亮着，不被 seek 落点带跑
+  pinCur = { i: i, until: performance.now() + 1500 };
+  var w = words[i];
+  if (seek && w) {
+    var want = Math.max(0, w.start - 0.15);
+    // 2026-11-11：提前量不能掉进前一个词。点「使」(49.72) 时 want=49.57 落在「都」(49.56-49.72) 里，
+    // 播放头先放出来的是「都」的尾音，蓝框也被带跑。有前一词就把落点收到它的 end、但不越过本词 start。
+    for (var pj = i - 1; pj >= 0; pj--) {
+      if (words[pj].isGap) continue;
+      if (words[pj].end > want) want = Math.min(words[pj].end, w.start);
+      break;
+    }
+    // 2026-11-09：视觉红块是 deleteRanges() 画的，点字定位必须按同一份数据
+    // 吸附出去。其它跳转入口（±5s / 拖波形）都走 pbSnap，唯独这里原先是
+    // 直接赋值，于是「点『自己穿鞋』的『自』，蓝色光标落进红色删除段」。
+    var drs = deleteRanges();
+    for (var di = 0; di < drs.length; di++) {
+      if (want >= drs[di].start && want < drs[di].end) {
+        want = Math.min((bundle && bundle.duration) || want, drs[di].end + 0.01);
+        break;
+      }
+    }
+    au.currentTime = mixMapT(want);
+    // curTime 一律是【原片坐标】（pbTick 的 mix 分支也是 mixToSrc(au.currentTime)）。
+    // 旧代码直接抄 au.currentTime，在 mixMode 下抄到的是成片坐标，waveFocus /
+    // 进度条 / 时间显示全跟着错位；want 已经是吸附后的原片落点。
+    curTime = want;
+    lastFoundIdx = i;   // 高亮防抖状态跟手动定位同步，别让下一帧按旧词把框重画回去
+    waveFocus(curTime);
+  }
+  renderScript(); renderWave(); renderRail(); renderActions();
+  var el = document.querySelector('.w[data-i="' + i + '"]');
+  if (el) {
+    if (lastCurEl && lastCurEl !== el) lastCurEl.classList.remove('cur');
+    el.classList.add('cur'); lastCurEl = el;   // 点谁谁就是「当前字」：立刻蓝框 + 定位，不用等播放
+    scrollWordToView(el, true);
+  }
+}
+
+/** 把词元素滚到可视区中部：手动 scrollTo，移动端比 scrollIntoView 稳（不会和 sticky/惯性滚动打架） */
+function scrollWordToView(el, smooth) {
+  var dockB = ($('dock') && $('dock').getBoundingClientRect().bottom) || 0;
+  var barH = ($('actions') && $('actions').offsetHeight) || 96;
+  var r = el.getBoundingClientRect();
+  var mid = dockB + (innerHeight - barH - dockB) / 2;      // 可视区（吸顶 dock 与底栏之间）的中线
+  var target = window.scrollY + r.top + r.height / 2 - mid;
+  window.scrollTo({ top: Math.max(0, target), behavior: smooth ? 'smooth' : 'auto' });
+}
+
+var lastCurEl = null;
+var autoScrollPauseUntil = 0;   // 用户正在滚/选字时，暂停自动跟随
+// 2026-11-11：手动点字后短暂「钉住」蓝框。selectWord 会 seek 到 start-0.15s（为了听气口），
+// 这个落点常掉进前一个词的时间区间，下一帧按播放头重画蓝框就跳成前一个字——
+// 实测点「使」蓝框跑到「都」、点「不」蓝框落在「使」，而 selWord 其实是对的，
+// 于是她点「改错别字」看到的是另一个字，以为选不中、改不了。
+var pinCur = { i: null, until: 0 };
+
+var lastFoundIdx = -1;
+function highlightCurrent() {
+  // 时间轴映射（2026-11-01）：mix 模式下 au.currentTime 是拼接轴坐标，直接用会
+  // 高亮错字；映射回原片坐标再找当前词。
+  var t = mixMode ? mixToSrc(au.currentTime) : au.currentTime, found = null;
+  // 刚点过字：蓝框钉在她点的那个字上，别被播放头回推（分行预览也跟同一个字）
+  if (pinCur.i !== null && performance.now() < pinCur.until) {
+    highlightCurrentLine(pinCur.i);
+    return;
+  }
+  pinCur.i = null;
+  for (var i = 0; i < words.length; i++) {
+    if (words[i].isGap) continue;
+    // 左闭右开：前一个词的 end 常与后一个词的 start 重合，用 <= 会让前一词先命中
+    if (t >= words[i].start && t < words[i].end) { found = i; break; }
+    if (words[i].start > t) break;
+  }
+  highlightCurrentLine(found);   // 成片字幕分行预览：跟着声音高亮当前那一屏
+  if (found === null) return;   // 词间空隙/保留静音：蓝框留在上一个字上。清空会让跟随滚动在空隙里失联（2026-11-01 回归）、蓝框逐帧闪烁
+  if (found === lastFoundIdx && lastCurEl && lastCurEl.isConnected) return;   // 当前词没变不动 DOM（rAF 逐帧调用防抖）；isConnected 兜底重渲染后框丢失
+  lastFoundIdx = found;
+  if (lastCurEl) lastCurEl.classList.remove('cur');
+  var el = document.querySelector('.w[data-i="' + found + '"]');
+  if (el) { el.classList.add('cur'); lastCurEl = el; }
+}
+
+/** 字幕跟随滚动（由 rAF 每帧驱动；只在播放中、当前词跑出可视区时才滚） */
+function followTranscript() {
+  if (!lastCurEl || au.paused) return;
+  if (S.opts && S.opts.autoScroll === 0) return;
+  if (performance.now() < autoScrollPauseUntil) return;          // 用户刚摸过字幕
+  // 注意：不能拿 selWord 拦——点过任意一个字后 selWord 一直是非 null，跟随会永久失效
+  var r = lastCurEl.getBoundingClientRect();
+  var dockB = $('dock') ? $('dock').getBoundingClientRect().bottom : 0;
+  var barH = ($('actions') && $('actions').offsetHeight) || 96;
+  if (r.top < dockB + 8 || r.bottom > innerHeight - barH - 6) {
+    scrollWordToView(lastCurEl, false);   // 不用 smooth——高频触发下会叠加成卡顿（AI剪口播 踩过）
+  }
+}
+
+// ── 加载 ──────────────────────────────────────────────────
+function load() {
+  setStatus('正在加载…');
+  api('/api/bundle')
+    .then(function (b) {
+      bundle = b;
+      // 成片复检模式（2026-11-02）：服务端下发 mode:'final' 时本页是第 N 轮复检
+      FINAL_MODE = (b && b.mode === 'final');
+      if (FINAL_MODE) finalSrcUrl = BASE + '/final.mp3?k=' + encodeURIComponent(K);
+      return Promise.all([
+        api('/api/state'),
+        fetch(BASE + '/words.json?k=' + encodeURIComponent(K)).then(function (r) { return r.json(); }),
+        fetch(BASE + '/silence_periods.json?k=' + encodeURIComponent(K)).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+        fetch(BASE + '/peaks.json?k=' + encodeURIComponent(K)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      ]);
+    })
+    .then(function (res) {
+      adoptState(res[0]);
+      if (S.opts.minKeepSilence == null) S.opts.minKeepSilence = 0.3;   // 本次会话的默认阈值
+      // 一次性清洗：历史版本存过 autoScroll 0/false 脏值导致「永远不跟随」。
+      // 只重置一次（localStorage 标记），之后用户手动关的 0 会被尊重。
+      try {
+        if (localStorage.getItem('koubo-autoscroll-fix') !== '1') {
+          S.opts.autoScroll = 1;
+          localStorage.setItem('koubo-autoscroll-fix', '1');
+        } else if (S.opts.autoScroll !== 0) {
+          S.opts.autoScroll = 1;
+        }
+      } catch (e) { S.opts.autoScroll = 1; }
+      words = res[1] || [];
+      silence = Array.isArray(res[2]) ? res[2] : [];
+      peaks = (res[3] && res[3].peaks && res[3].peaks.length) ? res[3] : null;
+      // 音频全量预载（2026-10-31 根因修复）：audio.mp3 只有几 MB，fetch 成 blob 后
+      // seek 是零延迟的本地内存操作——跳段不再有网络 seek 延迟（此前手机网络下
+      // Range 往返可达 1~2s，延迟期间删除段内容泄漏，「等我躺」就是这么漏出来的）。
+      // 加载失败退回网络流 src，行为与旧版一致。
+      (function preloadAudioBlob() {
+        var netSrc = BASE + '/audio.mp3?k=' + encodeURIComponent(K);
+        fetch(netSrc, { cache: 'force-cache' }).then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          return r.blob();
+        }).then(function (blob) {
+          window._audioBlob = blob;   // 「听成片」拼接复用，不二次下载
+          // 页面可能已被切换 src（重连/重载），只有还指向网络流时才替换
+          if (au.src === netSrc || au.src.indexOf('audio.mp3') >= 0) {
+            au.src = URL.createObjectURL(blob);
+            au.load();
+          }
+        }).catch(function () { /* 退回网络流，无操作 */ });
+      })();
+      au.src = BASE + '/audio.mp3?k=' + encodeURIComponent(K);
+      applyGapThreshold();   // 按阈值修正 AI 初剪里过短的停顿删除
+      bind();
+      renderAll();
+      $('tTot').textContent = fmt(bundle.duration);
+      // 断点续听：定位但不自动播放（iOS 必须手势触发）
+      if (S.lastPos > 0.5) {
+        var resumeT = Math.min(S.lastPos, bundle.duration - 0.2);
+        au.currentTime = mixMapT(resumeT);
+        curTime = resumeT;            // 原片坐标
+        renderRail(); renderWave();
+        toast('接着上次的位置：' + fmt(S.lastPos), 2600);
+      }
+      waveDefaultView();   // 默认放大到只看得见当前片段（约 3~4 秒）
+      preState = stateSnap();   // 撤销栈的起点
+      syncBottomPad();
+      window.addEventListener('resize', syncBottomPad);
+      setStatus(S.rev ? ('已恢复上次的改动 · 共 ' + S.rev + ' 次保存') : '第一次打开，随便改，自动保存');
+      if (bundle.scriptSource === 'asr-only') {
+        // 2026-11-04：没拿到文案的片子要在审核前就给出预期，别等剪出来才发现漏
+        toast('⚠️ 本条没匹配到文案（仅语音识别）——重说/口误可能漏剪，请格外留意重复说的话', 6000);
+      }
+      // 2026-11-10：打包端一致性校验结果——标了删除线、却仍落在音频保留区里的字。
+      // 页面画删除线按 deletedWordIdx、拼音频按 computeKeeps()，两者漂移时不能静默混过审核。
+      var dbk = (bundle.initial && bundle.initial.deletedButKept) || [];
+      if (dbk.length) {
+        setStatus('⚠️ ' + dbk.length + ' 个字划了删除线、音频却还在播：'
+          + dbk.slice(0, 5).map(function (x) { return '「' + (x.text || '') + '」'; }).join('')
+          + ' —— 请让剪辑侧重出这一版', true);
+        toast('⚠️ 有 ' + dbk.length + ' 个字删了没剪掉，看顶部提示', 6000);
+      }
+      loadRender();
+      initBgm();   // 配乐（2026-11-09）：失败也不影响审核主流程
+      // 主音轨一开播就掐掉试听，避免两路声音叠在一起
+      au.addEventListener('play', function () { if (bgmPreviewId) stopBgmPreview(); });
+      // 成片复检模式：切到真实成片音源（放最后，前面 keeps/波形/状态都已就绪）
+      if (FINAL_MODE) initFinalUI();
+      else if (USE_MIX_DEFAULT) enterMixDefault();   // 内部已 paintModeButtons，别再同步覆盖「拼接中…」
+      else paintModeButtons();                       // 回退模式才需要在这里初始化按钮
+      try { guideShown = localStorage.getItem('koubo-guide-v1') === '1'; } catch (e) { guideShown = true; }
+      if (!guideShown) $('guide').classList.add('show');
+    })
+    .catch(function (e) {
+      if (e.code === 404) {
+        setStatus('这条已经归档了，找 agent 重发链接', true);
+        $('script').innerHTML = '<div class="empty">链接已失效</div>';
+      } else {
+        setStatus('网络不好，稍后再试', true);
+        $('script').innerHTML = '<div class="empty">加载失败，点右上「重试」或刷新页面</div>';
+      }
+    });
+}
+
+// ?debug=1：把布局度量打到状态栏，便于真机上排查溢出（不影响正常使用）
+function debugMetrics() {
+  if (qs.get('debug') !== '1') return;
+  var vw = window.innerWidth, rows = [];
+  rows.push('vw=' + vw + ' scrollW=' + document.documentElement.scrollWidth + ' bodyW=' + document.body.scrollWidth);
+  var all = document.querySelectorAll('body *');
+  for (var i = 0; i < all.length; i++) {
+    var el = all[i], r = el.getBoundingClientRect();
+    if (r.right > vw + 1 && r.width > 40) {
+      rows.push((el.id || el.className || el.tagName) + ' right=' + Math.round(r.right) + ' w=' + Math.round(r.width));
+      if (rows.length > 12) break;
+    }
+  }
+  $('stTxt').textContent = rows.join(' | ');
+}
+setTimeout(debugMetrics, 600);
+
+// ?debug=1 时把内部状态挂到 window，方便在真机/无头浏览器里核对切割结果（正常访问不暴露）
+if (qs.get('debug') === '1') {
+  window.__dbg = function () {
+    return {
+      curTime: curTime,
+      silence: silence,
+      ranges: deleteRanges(),
+      keeps: computeKeeps(),
+      keptGaps: S.keptGaps,
+      manualCuts: S.manualCuts,
+      calcError: calcError
+    };
+  };
+}
+
+load();
+})();
+</script>
+</body>
+</html>

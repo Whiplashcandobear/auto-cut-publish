@@ -1,0 +1,35 @@
+[Unit]
+Description=MomIP Review Service (127.0.0.1:8793)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=koubo
+Group=koubo
+WorkingDirectory=/opt/koubo-review/server
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8791
+Environment=PATH=/www/server/nodejs/v20.20.2/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-/opt/koubo-review/.env
+ExecStart=/www/server/nodejs/v20.20.2/bin/node /opt/koubo-review/server/app.js
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/opt/koubo-review/data /opt/koubo-review/logs
+StandardOutput=append:/opt/koubo-review/logs/service.log
+StandardError=append:/opt/koubo-review/logs/service.err.log
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

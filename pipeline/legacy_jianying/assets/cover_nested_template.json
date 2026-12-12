@@ -1,0 +1,229 @@
+{
+ "cover_obj": {
+  "type": "image",
+  "cover_draft_id": "E2C8A645-231C-43A6-B006-B9D14B565A5A_material",
+  "sub_type": "frame"
+ },
+ "nested": {
+  "id": "E2C8A645-231C-43A6-B006-B9D14B565A5A_material",
+  "type": "composition",
+  "draft": {
+   "id": "E2C8A645-231C-43A6-B006-B9D14B565A5A",
+   "version": 360000,
+   "new_version": "187.0.0",
+   "duration": 129133333,
+   "config": {
+    "sticker_max_index": 14001
+   },
+   "canvas_config": {},
+   "tracks": [
+    {
+     "id": "98CD1C30-6D39-4382-A159-BD99006B4181",
+     "type": "video",
+     "segments": [
+      {
+       "id": "D588B189-7AA9-4955-BA46-C6C1D6B496E5",
+       "source_timerange": {
+        "duration": 3000000
+       },
+       "target_timerange": {
+        "start": 126133333,
+        "duration": 3000000
+       },
+       "render_timerange": {},
+       "clip": {
+        "scale": {
+         "x": 1.0,
+         "y": 1.0
+        },
+        "transform": {
+         "x": 0.0,
+         "y": 0.0
+        },
+        "flip": {}
+       },
+       "uniform_scale": {},
+       "material_id": "552E2624-13A5-46D0-997A-14C67AD05A40",
+       "extra_material_refs": [
+        "68782E55-001E-499D-92F5-E02E798B1CC6",
+        "4D57A11B-AD6A-4E87-8481-B0DB19D769A4",
+        "61B34354-4372-4F37-AF8F-504875F925CE",
+        "C1E6B391-0BD6-4EDA-8F84-91A8A4F2AA06",
+        "751CB24F-2293-4811-81D9-09E7E0329AC1",
+        "AE52DEC6-D21E-434E-9795-3C2A0168CB41"
+       ],
+       "render_index": 101,
+       "enable_hsl": false,
+       "track_render_index": 101,
+       "responsive_layout": {},
+       "enable_adjust_mask": false,
+       "source": "segmentsourcenormal"
+      }
+     ],
+     "is_default_name": true
+    },
+    {
+     "id": "58EBF9B0-6D9F-48E0-8FBA-CF0054EDBE32",
+     "type": "text",
+     "segments": [
+      {
+       "id": "0179F454-E48A-486F-9C41-6F6AC84AEFE0",
+       "target_timerange": {
+        "duration": 129133333
+       },
+       "render_timerange": {},
+       "clip": {
+        "scale": {
+         "x": 1.0776838184104247,
+         "y": 1.0776838184104247
+        },
+        "transform": {
+         "x": 0.0,
+         "y": 0.12586591748768472
+        },
+        "flip": {}
+       },
+       "uniform_scale": {},
+       "material_id": "080BD70B-E4A1-4130-A04A-D1F630B0D839",
+       "extra_material_refs": [
+        "F8791EF8-EA49-45B2-91E9-306D4EAFB4B0"
+       ],
+       "render_index": 14000,
+       "enable_lut": false,
+       "enable_adjust": false,
+       "enable_hsl": false,
+       "track_render_index": 102,
+       "responsive_layout": {},
+       "enable_adjust_mask": false,
+       "source": "segmentsourcenormal"
+      }
+     ],
+     "is_default_name": true
+    }
+   ],
+   "materials": {
+    "videos": [
+     {
+      "id": "552E2624-13A5-46D0-997A-14C67AD05A40",
+      "type": "photo",
+      "duration": 10800000000,
+      "path": "##_draftpath_placeholder_0E685133-18CE-45ED-8CB8-2904A212EC80_##/Resources/cover/D922E728-3F1D-462C-BD0F-012EA14BABE5.jpg",
+      "has_audio": false,
+      "width": 1080,
+      "height": 1920,
+      "material_id": "",
+      "crop": {},
+      "stable": {
+       "time_range": {}
+      },
+      "matting": {
+       "path": ""
+      },
+      "check_flag": 62978047,
+      "video_algorithm": {
+       "path": "",
+       "story_video_modify_video_config": {}
+      },
+      "beauty_face_auto_preset": {},
+      "video_mask_stroke": {
+       "resource_id": "",
+       "path": "",
+       "type": ""
+      },
+      "video_mask_shadow": {
+       "resource_id": "",
+       "path": ""
+      }
+     }
+    ],
+    "texts": [
+     {
+      "id": "080BD70B-E4A1-4130-A04A-D1F630B0D839",
+      "type": "text",
+      "content": "{\"styles\":[{\"fill\":{\"content\":{\"solid\":{\"color\":[1,0.44313725829124451,0]},\"render_type\":\"solid\"}},\"range\":[0,20],\"strokes\":[{\"width\":0.079999998211860657,\"mode\":0,\"content\":{\"solid\":{\"color\":[0.0470588244497776,0.043137256056070328,0.043137256056070328]},\"render_type\":\"solid\"}}],\"useLetterColor\":true,\"size\":15,\"font\":{\"path\":\"/Applications/VideoFusion-macOS.app/Contents/Resources/Font/SystemFont/zh-hans.ttf\",\"id\":\"\"}}],\"text\":\"示例封面标题\"}",
+      "words": {},
+      "current_words": {},
+      "combo_info": {},
+      "caption_template_info": {
+       "resource_id": "",
+       "path": ""
+      },
+      "layer_weight": 1,
+      "line_spacing": 0.02,
+      "shadow_alpha": 0.9,
+      "shadow_smoothing": 0.45,
+      "shadow_distance": 5.0,
+      "shadow_point": {
+       "x": 0.6363961030678928,
+       "y": -0.6363961030678927
+      },
+      "shadow_angle": -45.0,
+      "border_color": "#0c0b0b",
+      "border_width": 0.08,
+      "text_color": "#ff7100",
+      "font_path": "/Applications/VideoFusion-macOS.app/Contents/Resources/Font/SystemFont/zh-hans.ttf",
+      "initial_scale": 1.0,
+      "use_effect_default_color": false,
+      "check_flag": 15,
+      "force_apply_line_max_width": true,
+      "lyrics_template": {
+       "resource_id": "",
+       "path": ""
+      }
+     }
+    ],
+    "canvases": [
+     {
+      "id": "61B34354-4372-4F37-AF8F-504875F925CE",
+      "type": "canvas_color"
+     }
+    ],
+    "material_animations": [
+     {
+      "id": "F8791EF8-EA49-45B2-91E9-306D4EAFB4B0",
+      "type": "sticker_animation"
+     }
+    ],
+    "placeholder_infos": [
+     {
+      "id": "4D57A11B-AD6A-4E87-8481-B0DB19D769A4",
+      "type": "placeholder_info",
+      "meta_type": "none"
+     }
+    ],
+    "speeds": [
+     {
+      "id": "68782E55-001E-499D-92F5-E02E798B1CC6",
+      "type": "speed"
+     }
+    ],
+    "sound_channel_mappings": [
+     {
+      "id": "C1E6B391-0BD6-4EDA-8F84-91A8A4F2AA06",
+      "type": "none"
+     }
+    ],
+    "material_colors": [
+     {
+      "id": "751CB24F-2293-4811-81D9-09E7E0329AC1"
+     }
+    ],
+    "vocal_separations": [
+     {
+      "id": "AE52DEC6-D21E-434E-9795-3C2A0168CB41",
+      "type": "vocal_separation"
+     }
+    ]
+   },
+   "keyframes": {},
+   "platform": {},
+   "last_modified_platform": {},
+   "path": "",
+   "uneven_animation_template_info": {},
+   "smart_ads_info": {},
+   "function_assistant_info": {
+    "fps": {}
+   }
+  }
+ }
+}

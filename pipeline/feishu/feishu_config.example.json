@@ -1,0 +1,19 @@
+{
+  "base_token": "你的飞书多维表格 base_token（base URL 里 /base/ 后那段）",
+  "table_id": "数据表 ID（tbl 开头）",
+  "fields": {
+    "script": "文案",
+    "shot": "已拍摄",
+    "published": "是否发布",
+    "cut": "已剪辑",
+    "title": "选题标题",
+    "candidateTitles": "候选标题",
+    "coverTitle": "封面文案",
+    "origin": "稿件来源"
+  },
+  "platforms": {
+    "抖音": "https://creator.douyin.com/",
+    "小红书": "https://creator.xiaohongshu.com/",
+    "视频号": "https://channels.weixin.qq.com/"
+  }
+}

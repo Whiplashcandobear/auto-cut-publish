@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BGM 曲库试听 · 个人IP</title>
+<style>
+  :root{--bg:#f7f5f2;--card:#fff;--ink:#1f1d1a;--ink2:#6b6660;--line:#e6e1da;--accent:#1f6feb}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    padding:24px 16px 120px;font-size:16px;line-height:1.5}
+  .hd{max-width:640px;margin:0 auto 4px}
+  .hd h1{font-size:22px;margin:0 0 6px}
+  .hd p{margin:0;font-size:13px;color:var(--ink2)}
+  .wrap{max-width:640px;margin:0 auto}
+  .item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+    border-radius:13px;padding:12px 14px;margin-bottom:9px;cursor:pointer;transition:border-color .15s}
+  .item:hover{border-color:#c8d6f5}
+  .item.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:#f5f9ff}
+  .play{flex:0 0 44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fbfaf8;
+    display:grid;place-items:center;font-size:15px;color:var(--ink)}
+  .item.on .play{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tx{flex:1;min-width:0}
+  .nm{font-size:16px;font-weight:600}
+  .ms{font-size:12.5px;color:var(--ink2);margin-top:1px}
+  .bar{flex:0 0 64px;height:4px;border-radius:2px;background:#eeebe5;overflow:hidden;opacity:0}
+  .item.on .bar{opacity:1}
+  .bar i{display:block;height:100%;width:0;background:var(--accent)}
+  .now{position:fixed;left:0;right:0;bottom:0;background:#fffefb;border-top:1px solid var(--line);
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));font-size:13px;color:var(--ink2);text-align:center}
+  .now b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="hd">
+  <h1>🎵 BGM 曲库试听</h1>
+  <p>18 首 · 每首 45 秒片段 · 7-12 号为新提取的剪映曲（长期可用）· 出片时自动压在人声下 14dB</p>
+</div>
+<div class="wrap" id="list"></div>
+<div class="now" id="now">点任意一行试听</div>
+<script>
+var TRACKS=[
+{id:"warm-piano",name:"温柔钢琴",mood:"抒情钢琴",en:"Piano Reflections",dur:198},
+{id:"skyline",name:"天光",mood:"钢琴 / 开阔",en:"Skyline",dur:203},
+{id:"night-sky",name:"夜空",mood:"钢琴 / 思念",en:"Staring at the Night Sky",dur:142},
+{id:"tender",name:"温柔时刻",mood:"钢琴 / 温暖",en:"Wedding 01",dur:144},
+{id:"romance",name:"柔情",mood:"钢琴 / 浪漫",en:"Romantic",dur:159},
+{id:"old-letter",name:"旧信",mood:"吉他 / 回忆",en:"Old Letter",dur:165},
+{id:"harp-relax",name:"月色竖琴",mood:"竖琴 / 温柔",en:"Harp Relax",dur:119},
+{id:"classic-strings",name:"弦上光",mood:"弦乐 / 抒情",en:"Classical 4",dur:188},
+{id:"chillax",name:"慢下来",mood:"轻电子 / 治愈",en:"Chillax",dur:137},
+{id:"forest-mist",name:"雾林",mood:"氛围 / 静心",en:"Forest Mist Whispers",dur:150},
+{id:"miss-you",name:"想你",mood:"影视 / 深情",en:"Miss You",dur:237},
+{id:"night-feng",name:"晚风（原）",mood:"原 BGM / 保留",en:"feng_cure",dur:156},
+{id:"gentle-heal",name:"温柔治愈",mood:"治愈钢琴",en:"",dur:218},
+{id:"voice-bgm",name:"口播底乐",mood:"轻背景",en:"",dur:126},
+{id:"soft-glimmer",name:"微光",mood:"抒情钢琴",en:"",dur:284},
+{id:"ishtar",name:"叙事钢琴",mood:"叙事钢琴",en:"",dur:380},
+{id:"moonlight",name:"月下静水",mood:"静心氛围",en:"",dur:189},
+{id:"soothing-nature",name:"自然舒缓",mood:"舒缓氛围",en:"",dur:199}
+];
+var list=document.getElementById('list'),now=document.getElementById('now');
+var au=new Audio();au.preload='none';var cur=null;
+TRACKS.forEach(function(t,i){
+  var el=document.createElement('div');el.className='item';el.setAttribute('data-i',i);
+  el.innerHTML='<div class="play">▶</div><div class="tx"><div class="nm"></div><div class="ms"></div></div><div class="bar"><i></i></div>';
+  el.querySelector('.nm').textContent=(i+1)+'. '+t.name;
+  el.querySelector('.ms').textContent=t.mood+' · 整曲 '+Math.floor(t.dur/60)+':'+String(t.dur%60).padStart(2,'0')+'（试听 45s）'+(t.en?' · '+t.en:'');
+  el.addEventListener('click',function(){toggle(i)});
+  list.appendChild(el);
+});
+function toggle(i){
+  if(cur===i){au.pause();cur=null;paint();now.textContent='点任意一行试听';return}
+  cur=i;
+  au.src='preview/'+TRACKS[i].id+'.mp3';
+  au.play().catch(function(){now.textContent='播放被浏览器拦了，再点一次'});
+  paint();
+}
+au.addEventListener('timeupdate',function(){
+  if(cur===null)return;
+  var item=list.children[cur];
+  item.querySelector('.bar i').style.width=(au.currentTime/au.duration*100||0)+'%';
+});
+au.addEventListener('ended',function(){cur=null;paint();now.textContent='点任意一行试听'});
+function paint(){
+  for(var i=0;i<list.children.length;i++){
+    var el=list.children[i],on=(i===cur);
+    el.classList.toggle('on',on);
+    el.querySelector('.play').textContent=on?'■':'▶';
+    if(!on)el.querySelector('.bar i').style.width='0';
+  }
+  if(cur!==null){
+    var t=TRACKS[cur];
+    now.innerHTML='正在试听：<b>'+t.name+'</b>（'+t.mood+'）';
+  }
+}
+</script>
+</body>
+</html>

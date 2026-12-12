@@ -1,0 +1,9 @@
+# 算法副本不进版本控制（2026-11-02 · 方案 A）
+#
+# compute_keeps.js 的**唯一源**是管线的 transcribe/scripts/lib/compute_keeps.js。
+# 每次 ship.sh 会把它物化到本目录再上传服务器；仓库里不再保存副本，
+# 所以「deploy 侧算法落后于管线」这类漂移在机制上不可能发生。
+#
+# 历史：2026-11-02 实测漂过一次——管线修了开场静音（acf23a1），这里的副本
+# 还停在 11-01 的 1d510af，部署被预检挡住（exit 1），只能人工 cp。
+compute_keeps.js

@@ -1,0 +1,13 @@
+{
+  "_说明": "多账号表：账号名 → 各平台所在浏览器 Profile。--account <账号名> 发布时按这里选 Profile；某平台没写 = 该账号没这个平台，发布会跳过。复制为 accounts.json 后填写，accounts.json 已在 .gitignore 中。",
+  "accounts": {
+    "主号": {
+      "抖音": "Profile 1",
+      "小红书": "Profile 2",
+      "视频号": "Profile 1"
+    },
+    "小号": {
+      "抖音": "Default"
+    }
+  }
+}

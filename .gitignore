@@ -1,0 +1,50 @@
+# 密钥（绝不提交）
+.env
+**/.env
+.env.bak*
+**/.env.bak*
+.env.orig*
+**/.env.orig*
+*.key
+
+# 运行产物
+output/
+批量输出/
+链路测试/
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+.venv/
+
+# 本机状态
+transcribe/.engine_toggle
+transcribe/.setup_done
+
+# 内嵌第三方：账号登录态（绝不提交）
+vendor/social-auto-upload/cookies/
+vendor/social-auto-upload/logs/
+
+# 飞书配置（含 base_token / app_secret，模板见 feishu_config.example.json）
+pipeline/feishu/feishu_config.json
+/*.ndjson
+/*.manifest.json
+
+# 账号表（含个人账号与 Profile，模板见 accounts.example.json）
+pipeline/publish/accounts.json
+
+# BGM 音频（版权原因不分发，由 build_library.py 从 sources.json 下载）
+bgm/library/*.mp3
+bgm/preview/
+bgm/local_src/
+bgm/.cache/
+bgm/*.mp3
+
+# 审核服务运行数据
+deploy/data/
+deploy/server/public/compute_keeps.js
+
+# 工作区产物
+剪口播输出/
+素材/
