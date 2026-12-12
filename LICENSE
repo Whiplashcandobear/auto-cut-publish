@@ -12,11 +12,6 @@ furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 
-Note on bundled components:
-- transcribe/ is licensed under AGPL-3.0 (see transcribe/LICENSE).
-- vendor/pyJianYingDraft-aoguai/ is licensed under Apache-2.0.
-- vendor/social-auto-upload/ is licensed under MIT (see vendor/social-auto-upload/LICENSE).
-
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE

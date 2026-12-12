@@ -128,3 +128,7 @@ bash pipeline/publish/run_publish_all.sh <工作区>/剪口播 --video <成片>
 - `vendor/social-auto-upload/`：MIT（保留原许可与 NOTICE）
 - BGM：仅登记来源（Mixkit Stock Music Free License），音频文件不随仓库分发
 - 剪映草稿功能仅供个人学习；商用请遵循上游各项目许可条款
+
+## 第三方组件
+
+内嵌 / 引入的第三方代码与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
