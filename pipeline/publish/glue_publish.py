@@ -42,6 +42,8 @@ MAX_TAGS = {
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SAU_DIR = REPO_ROOT / "vendor" / "social-auto-upload"
 RUN_SAU = SAU_DIR / "run_sau.sh"
+# sau（视频号/小红书备选引擎）的 cookie 账号名：一个账号一份 cookie 文件
+SAU_ACCOUNT = os.environ.get("SAU_ACCOUNT") or "default"
 
 # ego-browser 发布器：就在本项目自己的 pipeline/ 下（不再指向某个 worktree）
 # 允许环境变量覆盖，便于在别的 checkout 上调试。
@@ -246,7 +248,7 @@ def run_sau(platform: str, video: Path, pkg: dict, publish: bool) -> tuple:
     cmd = [
         str(RUN_SAU),
         "upload-video",
-        "--account", "mom",
+        "--account", SAU_ACCOUNT,
         "--file", str(video),
         "--title", title,
         "--tags", ",".join(tags),
@@ -278,7 +280,7 @@ def check_sau_login() -> bool:
     """跑 sau_video_upload.py check 验证 cookie 是否有效。
     无效时**直接弹出浏览器**让用户扫码登录（阻塞等待），不再甩一个 bash 命令让用户自己敲。"""
     import subprocess
-    cmd = [str(RUN_SAU), "check", "--account", "mom"]
+    cmd = [str(RUN_SAU), "check", "--account", SAU_ACCOUNT]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     tail = (proc.stdout or "") + (proc.stderr or "")
     for line in tail.strip().split("\n"):
@@ -289,13 +291,13 @@ def check_sau_login() -> bool:
     # cookie 无效 → 直接跑 login，--no-headless 弹出浏览器窗口等用户扫码
     print("  📱 cookie 已过期 → 直接弹出浏览器扫码登录（等待你扫码）...")
     print()
-    login_cmd = [str(RUN_SAU), "login", "--account", "mom", "--no-headless"]
+    login_cmd = [str(RUN_SAU), "login", "--account", SAU_ACCOUNT, "--no-headless"]
     proc = subprocess.run(login_cmd, capture_output=True, text=True)
     tail = (proc.stdout or "") + (proc.stderr or "")
     for line in tail.strip().split("\n")[-8:]:
         print("   ", line)
     # login 成功后再 check 一次确认
-    proc = subprocess.run([str(RUN_SAU), "check", "--account", "mom"],
+    proc = subprocess.run([str(RUN_SAU), "check", "--account", SAU_ACCOUNT],
                           capture_output=True, text=True)
     tail = (proc.stdout or "") + (proc.stderr or "")
     for line in tail.strip().split("\n"):

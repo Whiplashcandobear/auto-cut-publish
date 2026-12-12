@@ -61,11 +61,25 @@ TRANSCRIBE_DIR="$PIPELINE_ROOT/transcribe"
 
 ## 2. 执行前核对（30 秒）
 
+先跑自检（缺什么会直接给修复命令）：
+
+```bash
+bash $PIPELINE_ROOT/doctor.sh            # 必需项：ffmpeg / node / python / .venv / 火山 key / 渲染引擎
+```
+
+再逐项确认：
+
 1. `ls $PIPELINE_ROOT/pipeline/run_cut.sh` 存在？不存在 = skill 没装对，重新安装，**不要猜别的路径**
 2. `$PIPELINE_ROOT/.venv/bin/python` 存在？不存在 → `bash setup.sh`（或设 `PYTHON_BIN` 复用已有 venv）
 3. `$PIPELINE_ROOT/.env` 含 `VOLCENGINE_API_KEY`？没有 → `cp .env.example .env` 填 key
 4. 路径 A 还要确认剪映没在用（`--install` 会自动退出剪映，但先确认没有未保存编辑）
 5. 向用户确认视频路径（对话直发 / 任意普通路径均可）
+
+**发布前的引擎前提**（详见 `docs/SETUP.md` §7-8）：
+
+- 视频号：默认走 ego lite（需 app 运行 + 该平台在 app 内登录过）；**没装 ego 时用 `--spx-mode sau`**（patchright + 扫码 cookie，先跑一次 `bash vendor/social-auto-upload/run_sau.sh login --account default --no-headless`）
+- 抖音 / 小红书：目前只支持 ego lite；未登录时 `preflight.sh` 会给 ⚠️，不要把它当成功
+- 首次在陌生机器上发布，先跑 `bash pipeline/publish/preflight.sh "$W"`，再发
 
 ## 3. 阶段一：analysis（一条命令）
 

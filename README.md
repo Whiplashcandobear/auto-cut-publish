@@ -34,23 +34,51 @@
 
 两条路径共用同一份 analysis 产物与 Agent 决策，换了路径不用重跑转录。
 
-## 安装
+## 前置条件（先看这个）
 
-依赖：macOS / Linux、ffmpeg + ffprobe、Node ≥ 18、Python ≥ 3.10。
+**剪辑 / 出片不需要任何浏览器**；**发布需要浏览器身份**，而且三个平台不一样：
+
+| 环节 | 必需 | 可选 / 替代 |
+|---|---|---|
+| 转录 | 火山引擎 ASR API key（付费，按音频时长计费） | — |
+| 剪辑核心 | ffmpeg / ffprobe、Node ≥ 18、Python ≥ 3.10 | — |
+| 渲染 · 路径 A | 剪映专业版（人工点导出） | 换路径 B |
+| 渲染 · 路径 B | `concat-cli`（要 Rust 工具链，`setup_concat.sh` 一键装） | 换路径 A |
+| 文案 | 无 | 飞书多维表格 / 本地 `.md`、`.txt`、`.docx` |
+| BGM | 无 | `build_library.py` 下载免费曲库（仓库不带音频） |
+| **发布 · 视频号** | **ego lite**（默认引擎，[https://lite.ego.app/](https://lite.ego.app/)） | **不装 ego 也行**：`--spx-mode sau`，patchright + 一次扫码登录 |
+| **发布 · 抖音** | **ego lite** | —（sau 链路未覆盖抖音） |
+| **发布 · 小红书** | **ego lite** | `--xhs-mode sau` 备选（稳定性弱于 ego） |
+| 手机审核页 | 无 | 自托管 `deploy/`（Linux + nginx + systemd） |
+
+> 为什么发布依赖 ego lite：发布不是调平台 API，而是**用你已登录的真实浏览器去操作创作者中心**（上传、填标题、设封面、存草稿）。ego lite 提供这个浏览器身份，脚本通过 `ego-browser` CLI 驱动它——所以它要求 app 在运行、且各平台在 app 里登录过一次。视频号的 sau 备选则是另一条路：patchright 起本机 Chrome，用扫码得到的 cookie 登录。
+
+**完整安装步骤与排障**见 [`docs/SETUP.md`](docs/SETUP.md)；装完先跑一次自检：
 
 ```bash
-bash setup.sh                 # 建 venv + 装 Python 依赖
-cp .env.example .env          # 填 VOLCENGINE_API_KEY（转录必填，https://console.volcengine.com/）
+bash doctor.sh          # ✅ 通过 / ⚠️ 可选未配 / ❌ 必需缺失（每条都附修复命令）
+bash doctor.sh --render concat   # 按 Concat 路径判定
 ```
 
-可选组件：
+## 安装（约 10 分钟）
 
-- **路径 B 渲染**：`bash pipeline/render/setup_concat.sh`（需要 Rust / cargo，装 `concat-cli`）
-- **路径 A 渲染**：安装剪映专业版（macOS 版路径 `/Applications/VideoFusion-macOS.app`）
-- **BGM 曲库**：`python3 pipeline/bgm/build_library.py`（按 `bgm/sources.json` 下载 Mixkit 免费商用曲，仓库本身不带音频）
-- **飞书文案表**：`cp pipeline/feishu/feishu_config.example.json pipeline/feishu/feishu_config.json` 填 base_token / table_id / 字段名；不配就自动走本地文案或 ASR-only
-- **多账号发布**：`cp pipeline/publish/accounts.example.json pipeline/publish/accounts.json` 填账号 → 浏览器 Profile
-- **手机审核页**：见 `deploy/README.md`（自托管，可不部署）
+```bash
+bash setup.sh                 # 建 .venv、装 Python 依赖（含发布层 patchright/loguru）
+cp .env.example .env          # 填 VOLCENGINE_API_KEY（转录必填，https://console.volcengine.com/）
+bash doctor.sh                # 确认必需项齐全
+```
+
+按需再装：
+
+1. **渲染**：路径 A 装剪映专业版；路径 B 跑 `bash pipeline/render/setup_concat.sh`（需 `cargo`）
+2. **BGM**：`python3 pipeline/bgm/build_library.py`
+3. **文案表（可选）**：`cp pipeline/feishu/feishu_config.example.json pipeline/feishu/feishu_config.json` 填 `base_token` / `table_id` / 列名；不配就走本地文案 / ASR-only
+4. **发布（视频号）**：二选一
+   - 装 ego lite → 终端能跑 `ego-browser nodejs -e 'console.log(1)'` → 在 app 里登录一次视频号
+   - 或 sau 备选：`bash vendor/social-auto-upload/run_sau.sh login --account default --no-headless`（扫码）
+5. **发布（抖音 / 小红书）**：装 ego lite 并分别登录对应创作者中心
+6. **多账号（可选）**：`cp pipeline/publish/accounts.example.json pipeline/publish/accounts.json` 填账号 → Profile
+7. **手机审核页（可选）**：见 `deploy/README.md`
 
 ## 使用
 
@@ -72,11 +100,26 @@ RENDER=concat RUN_STAGE=final bash pipeline/run_cut.sh <视频> [输出根目录
 # 4. QC
 .venv/bin/python pipeline/qc.py <工作区>/剪口播
 
-# 5. 发布
+# 5. 发布（默认存草稿，确认后再发）
+bash pipeline/publish/preflight.sh <工作区>/剪口播            # 预检：成片 / 封面 / 标题 / 登录态
 bash pipeline/publish/run_publish_all.sh <工作区>/剪口播 --video <成片>
+
+#    只发视频号且用 sau 引擎（不装 ego lite 时）：
+bash pipeline/publish/run_publish_all.sh <工作区>/剪口播 --video <成片> --platform 视频号 --spx-mode sau
+#    直接发布而不是存草稿：加 --publish
 ```
 
 批量：`bash pipeline/cut/run_batch.sh <视频文件夹>` 先逐条跑 analysis，再逐条做第 2 步。
+
+### 发布引擎怎么选
+
+| 平台 | 默认 | 备选 | 登录态在哪 |
+|---|---|---|---|
+| 视频号 | ego lite（真实浏览器） | `--spx-mode sau`（patchright + cookie） | ego：app 内登录；sau：`run_sau.sh login` 扫码 |
+| 抖音 | ego lite（预填模式，停在发布页等你确认） | — | ego lite 内登录 |
+| 小红书 | ego lite | `--xhs-mode sau` | ego lite 内登录 |
+
+发布成功与否以**平台侧可观测状态**为准（例如视频号预览卡「取消上传」消失变「删除」= 传完），脚本不会把"没报错"当成功。
 
 ## 输出目录
 
@@ -103,6 +146,8 @@ bash pipeline/publish/run_publish_all.sh <工作区>/剪口播 --video <成片>
 
 | 路径 | 说明 |
 |---|---|
+| `docs/SETUP.md` | **上手 / 前置条件 / 排障**（装什么、怎么登录、常见问题） |
+| `doctor.sh` | 环境自检（缺什么、怎么补） |
 | `SKILL.md` | Agent 执行手册（完整流程与红线） |
 | `pipeline/run_cut.sh` | 单视频编排器（analysis / final / publish 三阶段） |
 | `pipeline/cut/` | 语义剪辑：批量入口、差异清单、更正映射、术语审计、决策校验 |

@@ -50,7 +50,12 @@ fi
 
 cat <<'TIP'
 
-✅ 初始化完成。使用方法（交给执行 Agent，触发词：剪口播 / 批量剪辑）：
+✅ 初始化完成。先跑一次环境自检（缺什么会直接给修复命令）：
+   bash doctor.sh
+
+完整前置条件与上手步骤：docs/SETUP.md
+
+使用方法（交给执行 Agent，触发词：剪口播 / 批量剪辑）：
    RUN_STAGE=analysis bash pipeline/run_cut.sh <视频> <输出根目录>   # 机械分析
    … Agent 介入：口误复核 + 字幕断句.json …
    RUN_STAGE=final   bash pipeline/run_cut.sh <视频> <输出根目录>   # 字幕+草稿装库
